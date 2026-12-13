@@ -31,4 +31,9 @@ export interface WebMcpProfile {
    * Whether the target exposes waitForToolsUntil.
    */
   supportsWaitForToolsUntil?: true
+
+  /**
+   * Whether schemas and execution inputs must serialize to objects or arrays.
+   */
+  requiresJsonObject?: true
 }

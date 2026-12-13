@@ -20,6 +20,16 @@ export function supportsApiMethod(
 }
 
 /**
+ * Check a target against the registered profiles, excluding inherited keys.
+ *
+ * @param target Unvalidated target from the configuration.
+ * @returns Whether the target names a supported snapshot.
+ */
+function isTarget(target: unknown): target is WebMcpTarget {
+  return typeof target === 'string' && Object.hasOwn(PROFILES, target)
+}
+
+/**
  * Validate the configured target and supply the default when omitted.
  *
  * @param target Target value read from ESLint settings or config options.
@@ -31,16 +41,7 @@ export function resolveTarget(target: unknown): WebMcpTarget {
     return DEFAULT_TARGET
   }
 
-  if (
-    target === 'draft-2026-09-04' ||
-    target === 'chrome-2026-09-01' ||
-    target === 'draft-2026-10-13' ||
-    target === 'chrome-2026-10-14' ||
-    target === 'draft-2026-11-02' ||
-    target === 'chrome-2026-11-07' ||
-    target === 'draft-2026-11-24' ||
-    target === 'chrome-2026-11-26'
-  ) {
+  if (isTarget(target)) {
     return target
   }
 

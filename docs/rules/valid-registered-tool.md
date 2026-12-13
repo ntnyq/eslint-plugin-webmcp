@@ -8,7 +8,7 @@ The September and October targets and `draft-2026-11-02` require a `RegisteredTo
 
 Array literals and safely resolved const array aliases lack these named required members and are reported, even when their elements are unknown. Mutated, shared or escaped aliases remain unknown.
 
-`draft-2026-11-24` and both November Chrome targets require a native `Tool` returned by `getTools()`. Primitives, object and array literals, function and class expressions, and copies such as `{ ...tool }` are reported once. Unknown spreads, accessors and `Tool.prototype` cannot supply the native interface identity. Limited safe const aliases and TypeScript wrappers are followed.
+All other targets require a native `Tool` returned by `getTools()`. Primitives, object and array literals, function and class expressions, and copies such as `{ ...tool }` are reported once. Unknown spreads, accessors and `Tool.prototype` cannot supply the native interface identity. Limited safe const aliases and TypeScript wrappers are followed.
 
 Unresolved variables, imported handles, discovery results and arbitrary calls remain unknown and are skipped. The rule does not prove discovery provenance, handle freshness or registration lifetime. Explicit `call`/`apply`/`bind` forms and unbound calls are outside this check; `no-unbound-api-call` owns receiver errors.
 

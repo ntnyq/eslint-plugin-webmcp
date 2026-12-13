@@ -4,9 +4,11 @@ Check platform schema boundaries and optionally JSON Schema 2020-12 syntax.
 
 Recommended: **error**. Strict: **error**. No automatic fix.
 
-Checks the optional `outputSchema` on tool definitions for all November targets. On September and October targets, `no-unknown-tool-properties` reports the unsupported field. Omitting the schema or explicitly setting it to `undefined` is allowed.
+Checks the optional `outputSchema` on tool definitions for all November and December targets. On September and October targets, `no-unknown-tool-properties` reports the unsupported field. Omitting the schema or explicitly setting it to `undefined` is allowed.
 
-This rule shares the conservative validator used by `valid-input-schema`. Platform mode rejects fully known primitives/null and BigInt serialization failures. Arrays count as objects at the platform boundary. Unknown values, dynamic subtrees, cycles, accessors and `toJSON` are skipped. Opt-in JSON Schema mode validates the JSON representation against the 2020-12 meta-schema; other declared dialects are skipped, and remote references are never fetched.
+This rule shares the conservative validator used by `valid-input-schema`. Platform mode rejects fully known primitives/null and BigInt serialization failures. Arrays count as objects at the platform boundary. Unknown values, dynamic subtrees, cycles, accessors and dynamic serializers are skipped. Opt-in JSON Schema mode validates the JSON representation against the 2020-12 meta-schema; other declared dialects are skipped, and remote references are never fetched.
+
+On December targets, a simple root `toJSON()` must return a value that serializes to an object or array. JSON Schema mode validates the statically known replacement. See [serialization limits](../analysis.md#json-serialization).
 
 In JSON Schema mode, a provided non-string `$schema` is invalid and cannot bypass validation as another dialect. `$schema: undefined` is omitted from JSON, so the configured 2020-12 dialect applies. Other string dialect declarations remain skipped.
 
@@ -15,7 +17,7 @@ Callback return values are not analyzed or validated against the schema. This ru
 ## Incorrect
 
 ```js
-document.modelContext.registerTool({ outputSchema: '{}' })
+document.modelContext.registerTool({ outputSchema: { toJSON: () => 'text' } })
 ```
 
 ## Correct
@@ -24,7 +26,7 @@ document.modelContext.registerTool({ outputSchema: '{}' })
 document.modelContext.registerTool({ outputSchema: { type: 'object' } })
 ```
 
-Examples use the default `draft-2026-11-24` target. Other enabled rules can require additional tool fields.
+Examples use the default `draft-2026-12-10` target. Other enabled rules can require additional tool fields.
 
 ## Configuration
 

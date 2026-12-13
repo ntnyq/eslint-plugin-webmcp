@@ -6,7 +6,7 @@ Recommended: **error**. Strict: **error**. No automatic fix.
 
 Identifies extracted native methods, including destructuring and sequence expressions. Explicit bind/call/apply forms are skipped; they do not trigger unbound diagnostics.
 
-The rule checks `waitForToolsUntil()` for `draft-2026-11-24` and `chrome-2026-11-26`.
+The rule checks `waitForToolsUntil()` for the late November and December targets.
 
 ## Incorrect
 

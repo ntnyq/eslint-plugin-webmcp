@@ -1,5 +1,5 @@
 import { PROFILES } from '../constants'
-import { createApiRule, readValue, resolveExpression } from '../utils'
+import { createApiRule, readJsonObject, resolveExpression } from '../utils'
 
 /**
  * Report statically known inputs incompatible with the target’s object or JSON
@@ -14,6 +14,10 @@ export const noIncompatibleExecuteArguments = createApiRule({
   messages: {
     object:
       '{{target}} expects an input object; do not pass JSON text or primitives.',
+    serialization:
+      'The executeTool input contains a BigInt and cannot be JSON serialized.',
+    serializedObject:
+      'The executeTool input must serialize to a JSON object or array. Check the return value of toJSON().',
     text: '{{target}} expects JSON text; explicitly serialize the input object.',
   },
   check(call, analyzer, context) {
@@ -34,29 +38,29 @@ export const noIncompatibleExecuteArguments = createApiRule({
       return
     }
 
-    const fact = readValue(analyzer.source, node)
+    const { target } = analyzer.settings
+    const profile = PROFILES[target]
+
+    if (profile.executeInput === 'optional-object') {
+      const fact = readJsonObject(analyzer.source, node, profile, 'input')
+
+      if (fact.kind === 'invalid') {
+        context.report({ node, messageId: fact.messageId, data: { target } })
+      }
+
+      return
+    }
+
     const expression = resolveExpression(analyzer.source, node)
 
-    if (PROFILES[analyzer.settings.target].executeInput === 'optional-object') {
-      if (
-        fact.kind === 'known' &&
-        fact.value !== undefined &&
-        (fact.value === null || typeof fact.value !== 'object')
-      ) {
-        context.report({
-          node,
-          messageId: 'object',
-          data: { target: analyzer.settings.target },
-        })
-      }
-    } else if (
+    if (
       expression.type === 'ObjectExpression' ||
       expression.type === 'ArrayExpression'
     ) {
       context.report({
         node,
         messageId: 'text',
-        data: { target: analyzer.settings.target },
+        data: { target },
       })
     }
   },

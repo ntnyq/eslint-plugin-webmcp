@@ -1,39 +1,16 @@
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { ANALYSIS_MAX_DEPTH, ANALYSIS_MAX_NODES, PROFILES } from '../constants'
-import type {
-  AnalysisBudget,
-  ObjectFacts,
-  SchemaOptions,
-  StaticValue,
-} from '../types'
+import type { AnalysisBudget, ObjectFacts, SchemaOptions } from '../types'
 import { getDefinitionProperty } from './analysis/api'
+import { readJsonObject } from './analysis/json'
 import {
   getField,
   isDefinitelyNonCallable,
   readObject,
-  readValue,
   resolveExpression,
 } from './analysis/static'
 import { createApiRule } from './createRule'
-
-/**
- * Find BigInt values that prevent JSON serialization.
- *
- * @param value Statically reconstructed value to inspect.
- * @returns Whether the value or any nested entry is a BigInt.
- */
-function containsBigInt(value: StaticValue): boolean {
-  if (typeof value === 'bigint') {
-    return true
-  }
-
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    Object.values(value).some(entry => containsBigInt(entry))
-  )
-}
 
 /**
  * Lazily initialized and shared JSON Schema 2020-12 meta-schema validator.
@@ -160,7 +137,10 @@ export function visitParameters(
  * @returns A target-aware schema validation rule.
  */
 export function createSchemaRule(property: 'inputSchema' | 'outputSchema') {
-  return createApiRule<SchemaOptions, 'object' | 'serialization' | 'schema'>({
+  return createApiRule<
+    SchemaOptions,
+    'object' | 'serialization' | 'serializedObject' | 'schema'
+  >({
     name:
       property === 'inputSchema' ? 'valid-input-schema' : 'valid-output-schema',
     description:
@@ -191,12 +171,13 @@ export function createSchemaRule(property: 'inputSchema' | 'outputSchema') {
     messages: {
       object: `${property} must be an object when provided.`,
       serialization: `${property} contains a BigInt and cannot be JSON serialized.`,
+      serializedObject: `${property} must serialize to a JSON object or array. Check the return value of toJSON().`,
       schema: 'Invalid JSON Schema 2020-12: {{reason}}.',
     },
     check(call, analyzer, context, [options]) {
-      if (
-        !PROFILES[analyzer.settings.target].toolProperties.includes(property)
-      ) {
+      const profile = PROFILES[analyzer.settings.target]
+
+      if (!profile.toolProperties.includes(property)) {
         return
       }
 
@@ -206,25 +187,19 @@ export function createSchemaRule(property: 'inputSchema' | 'outputSchema') {
         return
       }
 
-      const fact = readValue(analyzer.source, node)
+      const fact = readJsonObject(analyzer.source, node, profile, 'schema')
 
-      if (fact.kind !== 'known' || fact.value === undefined) {
-        return
-      }
-
-      if (fact.value === null || typeof fact.value !== 'object') {
-        context.report({ node, messageId: 'object' })
+      if (fact.kind === 'invalid') {
+        context.report({ node, messageId: fact.messageId })
 
         return
       }
 
-      if (containsBigInt(fact.value)) {
-        context.report({ node, messageId: 'serialization' })
-
-        return
-      }
-
-      if (options.mode !== 'json-schema') {
+      if (
+        options.mode !== 'json-schema' ||
+        fact.kind !== 'known' ||
+        fact.value === undefined
+      ) {
         return
       }
 

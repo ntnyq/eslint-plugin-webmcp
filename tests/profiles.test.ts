@@ -58,14 +58,49 @@ describe('profile integration', () => {
     }
   })
 
-  it('uses the November 24 draft for both presets and manual configurations', () => {
+  it.each(targets)(
+    'checks JSON serialization for $target',
+    ({ target, requiresJsonObject, requiresJsonText }) => {
+      const code = `
+        document.modelContext.registerTool({
+          name: 'inspect', description: 'Inspect state', execute() {},
+          inputSchema: { toJSON() { return 1 } },
+          outputSchema: { toJSON: () => null },
+        })
+        document.modelContext.executeTool(tool, { toJSON: () => false })
+        document.modelContext.executeTool(tool, { query: [1n] })
+      `
+
+      expect(
+        new Linter()
+          .verify(code, createConfig({ target }))
+          .map(({ ruleId, messageId }) => [ruleId, messageId]),
+      ).toStrictEqual(
+        requiresJsonObject
+          ? [
+              ['webmcp/valid-input-schema', 'serializedObject'],
+              ['webmcp/valid-output-schema', 'serializedObject'],
+              ['webmcp/no-incompatible-execute-arguments', 'serializedObject'],
+              ['webmcp/no-incompatible-execute-arguments', 'serialization'],
+            ]
+          : requiresJsonText
+            ? [
+                ['webmcp/no-incompatible-execute-arguments', 'text'],
+                ['webmcp/no-incompatible-execute-arguments', 'text'],
+              ]
+            : [],
+      )
+    },
+  )
+
+  it('uses the December 10 draft for both presets and manual configurations', () => {
     for (const config of [
       plugin.configs.recommended,
       plugin.configs.strict,
       createConfig(),
     ]) {
       expect(config.settings?.['webmcp']).toStrictEqual({
-        target: 'draft-2026-11-24',
+        target: 'draft-2026-12-10',
       })
     }
 

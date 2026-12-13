@@ -63,6 +63,8 @@ describe('public plugin and config', () => {
     sparseFiles.length = 1
     const badOptions: unknown[] = [
       { target: 'latest' },
+      { target: 'toString' },
+      { target: '__proto__' },
       { preset: 'all' },
       { files: [] },
       { files: [123] },
@@ -84,6 +86,8 @@ describe('public plugin and config', () => {
 
     for (const settings of [
       { target: 'latest' },
+      { target: 'toString' },
+      { target: '__proto__' },
       { wrappers: [{ module: '@app/webmcp' }] },
       { wrappers: sparseWrappers },
       null,
@@ -112,7 +116,7 @@ describe('public plugin and config', () => {
       target: 'chrome-2026-09-01',
     })
     expect(plugin.configs.recommended.settings?.['webmcp']).toStrictEqual({
-      target: 'draft-2026-11-24',
+      target: 'draft-2026-12-10',
     })
     expect(
       new Linter().verify('document.modelContext.registerTool({})', config, {

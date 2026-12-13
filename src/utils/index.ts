@@ -13,6 +13,7 @@ export {
   isGlobal,
   unwrap,
 } from './analysis/bindings'
+export { readJsonObject } from './analysis/json'
 export {
   getField,
   isDefinitelyNonCallable,

@@ -3,7 +3,7 @@ import type { WebMcpProfile, WebMcpTarget } from '../types'
 /**
  * API snapshot selected when no target is configured.
  */
-export const DEFAULT_TARGET: WebMcpTarget = 'draft-2026-11-24'
+export const DEFAULT_TARGET: WebMcpTarget = 'draft-2026-12-10'
 
 /**
  * Properties accepted in the original tool definition dictionary.
@@ -51,6 +51,14 @@ const TOOL_READINESS_PROFILE: WebMcpProfile = {
 }
 
 /**
+ * December snapshots validate the JSON representation of schemas and inputs.
+ */
+const JSON_OBJECT_PROFILE: WebMcpProfile = {
+  ...TOOL_READINESS_PROFILE,
+  requiresJsonObject: true,
+}
+
+/**
  * Capabilities of each supported upstream API snapshot.
  */
 export const PROFILES: Readonly<Record<WebMcpTarget, WebMcpProfile>> = {
@@ -92,6 +100,8 @@ export const PROFILES: Readonly<Record<WebMcpTarget, WebMcpProfile>> = {
   'chrome-2026-11-07': NATIVE_TOOL_PROFILE,
   'draft-2026-11-24': TOOL_READINESS_PROFILE,
   'chrome-2026-11-26': TOOL_READINESS_PROFILE,
+  'draft-2026-12-10': JSON_OBJECT_PROFILE,
+  'chrome-2026-12-13': JSON_OBJECT_PROFILE,
 }
 
 /**

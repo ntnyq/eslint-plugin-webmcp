@@ -46,6 +46,8 @@ await Promise.all(
       'chrome-2026-11-07',
       'draft-2026-11-24',
       'chrome-2026-11-26',
+      'draft-2026-12-10',
+      'chrome-2026-12-13',
     ] satisfies WebMcpTarget[]
   ).map(async target => {
     const instance = new ESLint({
@@ -74,8 +76,12 @@ await Promise.all(
       assert.deepEqual(modern.messages, [])
     }
 
+    const requiresJsonObject =
+      target === 'draft-2026-12-10' || target === 'chrome-2026-12-13'
     const supportsWaitForToolsUntil =
-      target === 'draft-2026-11-24' || target === 'chrome-2026-11-26'
+      requiresJsonObject ||
+      target === 'draft-2026-11-24' ||
+      target === 'chrome-2026-11-26'
     const requiresNativeTool =
       supportsWaitForToolsUntil || target === 'chrome-2026-11-07'
     const supportsOutputSchema =
@@ -93,6 +99,16 @@ await Promise.all(
           ? 'webmcp/valid-output-schema'
           : 'webmcp/no-unknown-tool-properties',
       ],
+    )
+    const [serialized] = await instance.lintText(
+      `document.modelContext.registerTool({ ...${tool}, inputSchema: { toJSON: () => false } })`,
+      { filePath: 'example.js' },
+    )
+
+    assert.ok(serialized)
+    assert.deepEqual(
+      serialized.messages.map(message => message.messageId),
+      requiresJsonObject ? ['serializedObject'] : [],
     )
     const [dictionary] = await instance.lintText(
       `document.modelContext.executeTool({name: 'search', description: 'Search products', window, origin}, ${input})`,
@@ -121,5 +137,5 @@ await Promise.all(
 )
 assert.equal(Object.keys(plugin.rules).length, 25)
 console.log(
-  'Built package: 25 rules, JS/TS Flat Config and all eight targets verified.',
+  'Built package: 25 rules, JS/TS Flat Config and all ten targets verified.',
 )

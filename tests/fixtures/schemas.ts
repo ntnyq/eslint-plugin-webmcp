@@ -5,7 +5,7 @@ const jsonOptions = [{ mode: 'json-schema', dialect: '2020-12' }] as const
 
 export function schemaCases(
   property: 'inputSchema' | 'outputSchema',
-): RunTests<'object' | 'serialization' | 'schema', SchemaOptions> {
+): RunTests<'object' | 'serialization' | 'serializedObject' | 'schema', SchemaOptions> {
   const registerSchema = (schema: string) =>
     `document.modelContext.registerTool({${property}: ${schema}})`
 
@@ -33,6 +33,16 @@ export function schemaCases(
       registerSchema('{type: "made-up"}'),
       registerSchema('{get type() { return "object" }}'),
       registerSchema('{toJSON() { return {} }, value: 1n}'),
+      registerSchema('{toJSON: () => []}'),
+      registerSchema('{toJSON: () => dynamic}'),
+      registerSchema('{toJSON: () => 1, ...unknown}'),
+      registerSchema('{toJSON() { return 1 }, toJSON: null}'),
+      registerSchema('{get toJSON() { return () => 1 }}'),
+      registerSchema('{nested: {toJSON() { return 1 }}}'),
+      {
+        code: registerSchema('{type: "made-up", toJSON: () => ({type: "string"})}'),
+        options: jsonOptions,
+      },
       registerSchema('{...unknown, type: "object"}'),
       {
         code: registerSchema('{type: "object", required: ["notInProperties"]}'),
@@ -90,6 +100,26 @@ export function schemaCases(
       },
     ],
     invalid: [
+      ...[
+        '{toJSON() { return 1 }}',
+        '{toJSON: () => null}',
+        '{toJSON: function () { return false }}',
+        '{["toJSON"]: () => "text"}',
+        '{toJSON: () => undefined}',
+        '{...unknown, toJSON() { return }}',
+      ].map(schema => ({
+        code: registerSchema(schema),
+        errors: [{ messageId: 'serializedObject' as const }],
+      })),
+      {
+        code: registerSchema('{toJSON: () => ({type: "made-up"})}'),
+        options: jsonOptions,
+        errors: [{ messageId: 'schema' }],
+      },
+      {
+        code: registerSchema('{toJSON: () => ({value: 1n})}'),
+        errors: [{ messageId: 'serialization' }],
+      },
       ...['null', 'false', '42', "'{}'", '1n'].map(schema => ({
         code: registerSchema(schema),
         errors: [{ messageId: 'object' as const }],

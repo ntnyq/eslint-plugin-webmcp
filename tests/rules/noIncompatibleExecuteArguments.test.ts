@@ -14,6 +14,22 @@ tester.run(
       'document.modelContext.executeTool(tool, undefined)',
       'document.modelContext.executeTool(tool, {})',
       'document.modelContext.executeTool(tool, dynamic)',
+      ...[
+        '[]',
+        '{toJSON: () => ({query: "text"}), value: 1n}',
+        '{toJSON() { return [] }}',
+        '{toJSON: serialize}',
+        '{toJSON() { return this.query }}',
+        '{toJSON() { return getValue() }}',
+        '{toJSON() { if (condition) return 1; return {} }}',
+        '{async toJSON() { return 1 }}',
+        '{*toJSON() { return 1 }}',
+        '{toJSON: undefined => undefined}',
+        '{toJSON: () => 1, [key]: serialize}',
+        '{nested: {toJSON: () => 1}}',
+      ].map(input => `document.modelContext.executeTool(tool, ${input})`),
+      'const input = {toJSON: () => 1}; use(input); document.modelContext.executeTool(tool, input)',
+      'function f(document) { document.modelContext.executeTool(tool, {toJSON: () => 1}) }',
       'document.modelContext.executeTool(...args, "{}")',
       {
         code: 'document.modelContext.executeTool(tool, "{}")',
@@ -25,6 +41,18 @@ tester.run(
       },
     ],
     invalid: [
+      {
+        code: 'const toJSON = () => false; const input = {toJSON}; document.modelContext.executeTool(tool, input as object)',
+        errors: [{ messageId: 'serializedObject' }],
+      },
+      {
+        code: 'document.modelContext.executeTool(tool, {toJSON() {}})',
+        errors: [{ messageId: 'serializedObject' }],
+      },
+      {
+        code: 'document.modelContext.executeTool(tool, {values: [1n]})',
+        errors: [{ messageId: 'serialization' }],
+      },
       ...['"{}"', 'false', 'null', '42'].map(input => ({
         code: `document.modelContext.executeTool(tool, ${input})`,
         errors: [{ messageId: 'object' as const }],

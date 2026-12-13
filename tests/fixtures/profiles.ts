@@ -7,6 +7,7 @@ export const targets: {
   supportsOutputSchema: boolean
   requiresNativeTool: boolean
   supportsWaitForToolsUntil?: true
+  requiresJsonObject?: true
 }[] = [
   {
     target: 'draft-2026-09-04',
@@ -65,5 +66,23 @@ export const targets: {
     supportsOutputSchema: true,
     requiresNativeTool: true,
     supportsWaitForToolsUntil: true,
+  },
+  {
+    target: 'draft-2026-12-10',
+    supportsDebugging: true,
+    requiresJsonText: false,
+    supportsOutputSchema: true,
+    requiresNativeTool: true,
+    supportsWaitForToolsUntil: true,
+    requiresJsonObject: true,
+  },
+  {
+    target: 'chrome-2026-12-13',
+    supportsDebugging: true,
+    requiresJsonText: false,
+    supportsOutputSchema: true,
+    requiresNativeTool: true,
+    supportsWaitForToolsUntil: true,
+    requiresJsonObject: true,
   },
 ]
