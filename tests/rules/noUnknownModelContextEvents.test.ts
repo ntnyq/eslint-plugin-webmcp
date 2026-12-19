@@ -72,3 +72,49 @@ for (const { target, supportsDebugging } of targets) {
     },
   )
 }
+
+createRuleTester('draft-2026-12-18').run(
+  'ToolManager and ModelContext events',
+  rules['no-unknown-model-context-events'],
+  {
+    valid: [
+      {
+        code: "window.toolManager.addEventListener('toolchange', refresh)",
+        options: [{ allowEvents: ['toolchange'] }],
+      },
+      'window.toolManager.addEventListener(dynamic, refresh)',
+    ],
+    invalid: [
+      {
+        code: "document.modelContext.addEventListener('toolcancel', refresh)",
+        errors: [
+          {
+            messageId: 'misplaced',
+            data: {
+              event: 'toolcancel',
+              receiver: 'window.toolManager',
+              target: 'draft-2026-12-18',
+            },
+          },
+        ],
+      },
+      {
+        code: "const {toolManager: manager} = globalThis; manager.removeEventListener('toolchange', refresh)",
+        errors: [
+          {
+            messageId: 'misplaced',
+            data: {
+              event: 'toolchange',
+              receiver: 'document.modelContext',
+              target: 'draft-2026-12-18',
+            },
+          },
+        ],
+      },
+      {
+        code: "window.toolManager.addEventListener('toolschange', refresh)",
+        errors: [{ messageId: 'unknown' }],
+      },
+    ],
+  },
+)

@@ -2,9 +2,67 @@
 
 The target is a static analysis contract, not browser feature detection. Diagnostics depend on the source, plugin version, rule options and `settings.webmcp`; they never query a browser or the network.
 
+## draft-2026-12-18
+
+Both presets and manual rules default to the [December 18 community group draft](https://github.com/webmachinelearning/webmcp/blob/2821e35d9e03ddd9185f8eaf8bb76c76a316d9fc/index.bs). The snapshot includes the [ToolManager split](https://github.com/webmachinelearning/webmcp/pull/416) and [Tool.execute()](https://github.com/webmachinelearning/webmcp/pull/420). The Chrome targets remain pinned to their existing implementations.
+
+| Operation                     | `draft-2026-12-10`                                        | `draft-2026-12-18`                               |
+| ----------------------------- | --------------------------------------------------------- | ------------------------------------------------ |
+| Registration                  | `document.modelContext.registerTool(tool, options)`       | `window.toolManager.registerTool(tool, options)` |
+| Readiness                     | `document.modelContext.waitForToolsUntil(promise)`        | `window.toolManager.waitForToolsUntil(promise)`  |
+| Discovery                     | `document.modelContext.getTools(options)`                 | Unchanged                                        |
+| Execution                     | `document.modelContext.executeTool(tool, input, options)` | `tool.execute(input, options)`                   |
+| `toolchange`                  | `document.modelContext`                                   | Unchanged                                        |
+| `toolactivated`, `toolcancel` | `document.modelContext`                                   | `window.toolManager`                             |
+
+Keep `name` and the callable `execute` at the top level. Move `description`, `inputSchema`, `outputSchema`, `title` and `annotations` into `naturalLanguageProperties`. The first three fields are required whenever the dictionary is supplied. Omitting the dictionary or supplying `undefined` keeps the tool available for discovery and execution by eligible documents without exposing it to the browser agent. The metadata on discovered Tool handles remains flat.
+
+The recommended preset flags moved methods, missing required fields and writes to read-only Tool attributes. The strict preset also warns about duplicate registrations, misplaced metadata and event listeners or handlers on the wrong receiver. Use [require-natural-language-properties](rules/require-natural-language-properties.md) for registrations that should always be available to the browser agent.
+
+Both execution arguments are optional. To specify a signal without an input, use `tool.execute(undefined, { signal })`. See [handle recognition](analysis.md#consumer-tool-arguments) for the supported discovery patterns.
+
+To keep an earlier API contract in part of a project, set the target explicitly for those files. The same target can be specified in `settings.webmcp.target`.
+
+```js
+import { createConfig } from 'eslint-plugin-webmcp'
+
+export default [
+  createConfig({ files: ['src/**/*.js'] }),
+  createConfig({ target: 'draft-2026-12-10', files: ['legacy/**/*.js'] }),
+]
+```
+
+## Upgrading presets
+
+Pinning a target preserves the API contract. Upgrading the plugin can enable additional diagnostics for that target.
+
+- Both presets enable [no-mutating-discovered-tool](rules/no-mutating-discovered-tool.md) as an error on native handles. Dictionary targets skip the check. The registering window attribute is `window` on `chrome-2026-11-07` and `source` on later native targets.
+- `strict` warns about [duplicate registrations](rules/no-duplicate-registration.md) on the target's registration receiver and [misplaced event handlers](rules/no-misplaced-event-handlers.md) for events declared by the target. September targets only check `ontoolchange`.
+- [prefer-execution-signal](rules/prefer-execution-signal.md) remains off in both presets.
+
+To defer the three new checks for legacy files, override the rules after the preset with the same file patterns.
+
+```js
+import { createConfig } from 'eslint-plugin-webmcp'
+
+const files = ['legacy/**/*.js']
+
+export default [
+  createConfig({ target: 'draft-2026-12-10', preset: 'strict', files }),
+  {
+    files,
+    rules: {
+      'webmcp/no-mutating-discovered-tool': 'off',
+      'webmcp/no-duplicate-registration': 'off',
+      'webmcp/no-misplaced-event-handlers': 'off',
+    },
+  },
+]
+```
+
 ## draft-2026-12-10
 
-The default profile follows the [December 10 community group draft](https://github.com/webmachinelearning/webmcp/blob/9c80cb2ae326d109909d3fb2af5dbc7ab7ce4545/index.html) and its [specification source](https://github.com/webmachinelearning/webmcp/blob/1fb314bc5a3c1acdacc9ee43791354432b897941/index.bs).
+This historical profile follows the [December 10 community group draft](https://github.com/webmachinelearning/webmcp/blob/9c80cb2ae326d109909d3fb2af5dbc7ab7ce4545/index.html) and its [specification source](https://github.com/webmachinelearning/webmcp/blob/1fb314bc5a3c1acdacc9ee43791354432b897941/index.bs).
 
 The draft requires `inputSchema`, `outputSchema` and the optional input to `executeTool()` to produce a JSON object or array after serialization. Returning a primitive from a root `toJSON()` causes a TypeError even when the original argument is an object. See [PR #410](https://github.com/webmachinelearning/webmcp/pull/410).
 
@@ -16,7 +74,7 @@ This profile pins [Chromium 161.0.8217.0](https://github.com/chromium/chromium/b
 
 ## Migrating to the December targets
 
-Both presets and manual rules default to `draft-2026-12-10`. Set `target: 'draft-2026-11-24'` in `createConfig` or `settings.webmcp` to keep the previous default diagnostics. All previously supported explicit targets retain their behavior.
+The December 10 update changed the default to `draft-2026-12-10`. Set `target: 'draft-2026-11-24'` in `createConfig` or `settings.webmcp` to keep the previous API contract.
 
 - Return an object or array from a root `toJSON()`. For example, replace `toJSON: () => query` with `toJSON: () => ({ query })` when `query` is a string.
 - Pass JSON-compatible values in the input object. Convert BigInt to a string when the tool expects decimal text.
@@ -28,7 +86,7 @@ The three affected rules are [valid-input-schema](rules/valid-input-schema.md), 
 
 This historical profile follows the [WebMCP specification at commit 47e2b993ea9fd0599ffca3f58588eb3fd5f474f2](https://github.com/webmachinelearning/webmcp/blob/47e2b993ea9fd0599ffca3f58588eb3fd5f474f2/index.bs), published as the [2026-11-24 community group draft](https://github.com/webmachinelearning/webmcp/blob/7ecbc64d4f1832340be4afb581aff8f9106f9060/index.html).
 
-`getTools()` returns native `Tool` handles, and `executeTool()` requires the original handle for a specific registration. Each handle has a nullable `source` property for the window of the registering document. The schema properties and annotations can also be `null` when omitted at registration. The plugin checks execution arguments. Discovery metadata access and handle lifetime are outside static analysis. See [upstream PR #348](https://github.com/webmachinelearning/webmcp/pull/348).
+`getTools()` returns native `Tool` handles, and `executeTool()` requires the original handle for a specific registration. Each handle has a nullable `source` property for the window of the registering document. The schema properties and annotations can also be `null` when omitted at registration. The plugin checks execution arguments. The [read-only attribute check](rules/no-mutating-discovered-tool.md) covers writes to discovered handles. Handle lifetime remains outside static analysis. See [upstream PR #348](https://github.com/webmachinelearning/webmcp/pull/348).
 
 `waitForToolsUntil(promise)` signals tool readiness to the browser agent while work such as asynchronous registration is pending. The existing API rules check required argument presence and receiver binding. The readiness signal, promise settlement and browser observation timing are runtime behavior. The registration dictionaries, option names and event names retain their previous contracts. See [upstream PR #373](https://github.com/webmachinelearning/webmcp/pull/373).
 
@@ -38,7 +96,7 @@ This profile pins Chromium at [ac4ad32645bebf8d9a670ed0ce73ef870e2f3471](https:/
 
 ## Migrating to the late November targets
 
-The late November update changed the default to `draft-2026-11-24`. To keep the early November diagnostics, pin `target: 'draft-2026-11-02'` in `createConfig` or `settings.webmcp.target`. All existing explicit targets keep their original diagnostics.
+The late November update changed the default to `draft-2026-11-24`. To keep the early November API contract, pin `target: 'draft-2026-11-02'` in `createConfig` or `settings.webmcp.target`.
 
 - Pass the original handle from `getTools()` to `executeTool()`. Hand-written objects and spread copies of a handle now trigger `valid-registered-tool` under the default target.
 - When moving from `chrome-2026-11-07`, read `tool.source` in place of `tool.window`. Account for `null` when the registering document is no longer active.
@@ -63,7 +121,7 @@ This profile pins Chromium at [36c121be58126ddbb0686965897b8c8ff9b246fb](https:/
 
 Registration supports optional `outputSchema`, with the same checked schema boundaries as the November draft. Annotations, events, API options and optional object inputs retain October behavior.
 
-The consumer contract differs: `getTools()` returns native `Tool` objects, and `executeTool()` requires one of these handles. A complete hand-written dictionary or `{ ...tool }` is insufficient because it lacks the native identity. `valid-registered-tool` rejects provably incompatible literals and copies instead of requiring dictionary fields. Unknown values are skipped; the plugin does not prove discovery provenance or handle freshness. Discovered `inputSchema`, `outputSchema` and `annotations` can be `null` when omitted at registration; discovery metadata use is outside current analysis.
+The consumer contract differs: `getTools()` returns native `Tool` objects, and `executeTool()` requires one of these handles. A complete hand-written dictionary or `{ ...tool }` is insufficient because it lacks the native identity. `valid-registered-tool` rejects provably incompatible literals and copies instead of requiring dictionary fields. Unknown values are skipped; the plugin does not prove discovery provenance or handle freshness. Discovered `inputSchema`, `outputSchema` and `annotations` can be `null` when omitted at registration; the read-only attribute check uses `window` for this snapshot.
 
 The pinned implementation also contains `resumeTool()` and `waitForToolsUntil()` behind separate experimental flags. These methods and their options are outside this profile's checked surface; selecting this target does not enable experimental API validation. See the [review and deferred work](research/webmcp-standards-review-2026-11-07.md).
 
@@ -71,7 +129,7 @@ The pinned implementation also contains `resumeTool()` and `waitForToolsUntil()`
 
 The early November update changed the default to `draft-2026-11-02`. These migration details apply to the explicit `draft-2026-11-02` and `chrome-2026-11-07` targets.
 
-- To keep the October default diagnostics, pin `target: 'draft-2026-10-13'` in `createConfig` or `settings.webmcp.target`.
+- To keep the October API contract, pin `target: 'draft-2026-10-13'` in `createConfig` or `settings.webmcp.target`.
 - November targets recognize optional `outputSchema`. Earlier targets continue to report it through `no-unknown-tool-properties`; `valid-output-schema` skips unsupported targets even when manually enabled.
 - `valid-output-schema` is an error in both presets. Its default platform mode accepts omission/`undefined`, rejects fully known primitives/null and BigInt serialization failures, and skips dynamic schemas. JSON Schema 2020-12 validation is opt-in, just as for `valid-input-schema`.
 - When migrating to `chrome-2026-11-07`, pass the original `Tool` from `getTools()` into `executeTool()`. The `draft-2026-11-02` target accepts complete dictionaries.
@@ -92,12 +150,12 @@ The checked input, annotation and event contracts match `draft-2026-10-13`. In p
 
 The October update changed the default target to `draft-2026-10-13`. The November update above supersedes that default; these migration differences still apply to explicit October targets. Explicit September targets retain their original semantics.
 
-- To keep previous default diagnostics, set `target: 'draft-2026-09-04'` in `createConfig`, or set `settings.webmcp.target` to that value.
+- To keep the September API contract, set `target: 'draft-2026-09-04'` in `createConfig`, or set `settings.webmcp.target` to that value.
 - When migrating from `chrome-2026-09-01` to `chrome-2026-10-14`, pass an input object directly instead of serialized JSON text. Omit the second argument for tools with no inputs.
 - October targets recognize `annotations.debugging` and the `toolactivated`/`toolcancel` events on `document.modelContext`. The September targets still report these as unknown.
 - `require-explicit-annotations` accepts `debugging` in its `fields` option. It skips fields unsupported by the selected target, allowing a shared rule policy without requiring unsupported annotations on older targets. Its default fields are unchanged.
 
-The event rule checks `addEventListener`/`removeEventListener` calls. It does not migrate legacy `window.ontoolactivated`/`window.ontoolcancel` assignments; the [Chrome declarative guide](https://developer.chrome.com/docs/ai/webmcp/declarative-api) documents their removal from Chrome 156.
+The `strict` preset checks `addEventListener` and `removeEventListener` calls. It also enables [no-misplaced-event-handlers](rules/no-misplaced-event-handlers.md) to flag legacy `window.ontoolactivated` and `window.ontoolcancel` assignments. The [Chrome declarative guide](https://developer.chrome.com/docs/ai/webmcp/declarative-api) documents their removal from Chrome 156.
 
 ## draft-2026-09-04
 
@@ -138,4 +196,4 @@ This profile does not select or claim support for a specific stable Chrome versi
 - [Secure Contexts: potentially trustworthy origins](https://w3c.github.io/webappsec-secure-contexts/#is-origin-trustworthy): origin trust is environment-dependent; this release checks parseability, not a simplified HTTPS allowlist.
 - [ESLint plugin documentation](https://eslint.org/docs/latest/extend/plugins): Flat Config plugin and preset contracts.
 
-September sources were checked on 2026-09-07, October sources on 2026-10-14, November sources on 2026-11-07 and 2026-11-26, and December sources on 2026-12-13. The package never fetches them while linting.
+September sources were checked on 2026-09-07, October sources on 2026-10-14, November sources on 2026-11-07 and 2026-11-26, and December sources on 2026-12-13 and 2026-12-19. The package never fetches them while linting.

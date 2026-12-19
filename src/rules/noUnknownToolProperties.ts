@@ -13,6 +13,7 @@ export const noUnknownToolProperties = createApiRule({
   defaultOptions: [{ allowProperties: [] as string[] }],
   schema: stringListOption('allowProperties'),
   messages: {
+    misplaced: 'Move "{{name}}" into naturalLanguageProperties for {{target}}.',
     unknown:
       'Tool property "{{name}}" is not declared by {{target}} and may be ignored.',
   },
@@ -21,15 +22,33 @@ export const noUnknownToolProperties = createApiRule({
       return
     }
 
+    const { target } = analyzer.settings
+    const profile = PROFILES[target]
+    const nested = profile.toolManager?.metadataProperties
+
     for (const [name, property] of call.tool?.properties ?? []) {
       if (
-        !PROFILES[analyzer.settings.target].toolProperties.includes(name) &&
+        !profile.toolProperties.includes(name) &&
         !options.allowProperties.includes(name)
       ) {
         context.report({
           node: property.key,
+          messageId: nested?.includes(name) ? 'misplaced' : 'unknown',
+          data: { name, target },
+        })
+      }
+    }
+
+    if (!nested) {
+      return
+    }
+
+    for (const [name, property] of call.metadata?.properties ?? []) {
+      if (!nested.includes(name) && !options.allowProperties.includes(name)) {
+        context.report({
+          node: property.key,
           messageId: 'unknown',
-          data: { name, target: analyzer.settings.target },
+          data: { name, target },
         })
       }
     }

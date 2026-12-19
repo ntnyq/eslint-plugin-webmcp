@@ -2,18 +2,13 @@ import parser from '@typescript-eslint/parser'
 import { RuleTester } from '@typescript-eslint/rule-tester'
 import type { WebMcpTarget } from '../src'
 
-export function createRuleTester(target?: WebMcpTarget) {
+// Existing rule fixtures use the last draft with document-based registration.
+export function createRuleTester(target: WebMcpTarget = 'draft-2026-12-10') {
   return new RuleTester({
     languageOptions: {
       parser,
     },
-    ...(target && {
-      settings: {
-        webmcp: {
-          target,
-        },
-      },
-    }),
+    settings: { webmcp: { target } },
   })
 }
 

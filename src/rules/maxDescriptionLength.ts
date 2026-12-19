@@ -69,10 +69,10 @@ export const maxDescriptionLength = createApiRule<
     }
 
     reportDescription(
-      call.tool?.properties.get('description')?.value,
+      call.metadata?.properties.get('description')?.value,
       options.tool ?? DEFAULT_DESCRIPTION_LENGTH_OPTIONS.tool,
     )
-    const schema = call.tool?.properties.get('inputSchema')?.value
+    const schema = call.metadata?.properties.get('inputSchema')?.value
 
     if (schema) {
       visitParameters(analyzer.source, schema, (_name, parameter) => {

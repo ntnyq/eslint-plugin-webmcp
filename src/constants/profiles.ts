@@ -3,7 +3,7 @@ import type { WebMcpProfile, WebMcpTarget } from '../types'
 /**
  * API snapshot selected when no target is configured.
  */
-export const DEFAULT_TARGET: WebMcpTarget = 'draft-2026-12-10'
+export const DEFAULT_TARGET: WebMcpTarget = 'draft-2026-12-18'
 
 /**
  * Properties accepted in the original tool definition dictionary.
@@ -32,11 +32,25 @@ const LEGACY_ANNOTATIONS = [
 export const ANNOTATIONS = [...LEGACY_ANNOTATIONS, 'debugging']
 
 /**
+ * Read-only attributes shared by all native Tool snapshots.
+ */
+const TOOL_ATTRIBUTES = [
+  'name',
+  'title',
+  'description',
+  'origin',
+  'inputSchema',
+  'outputSchema',
+  'annotations',
+]
+
+/**
  * Capabilities of the first snapshot that accepts native Tool handles.
  */
 const NATIVE_TOOL_PROFILE: WebMcpProfile = {
   executeInput: 'optional-object',
   executeToolArgument: 'native-tool',
+  readonlyToolProperties: [...TOOL_ATTRIBUTES, 'window'],
   toolProperties: [...TOOL_PROPERTIES, 'outputSchema'],
   annotations: ANNOTATIONS,
   events: ['toolchange', 'toolactivated', 'toolcancel'],
@@ -47,6 +61,7 @@ const NATIVE_TOOL_PROFILE: WebMcpProfile = {
  */
 const TOOL_READINESS_PROFILE: WebMcpProfile = {
   ...NATIVE_TOOL_PROFILE,
+  readonlyToolProperties: [...TOOL_ATTRIBUTES, 'source'],
   supportsWaitForToolsUntil: true,
 }
 
@@ -102,6 +117,22 @@ export const PROFILES: Readonly<Record<WebMcpTarget, WebMcpProfile>> = {
   'chrome-2026-11-26': TOOL_READINESS_PROFILE,
   'draft-2026-12-10': JSON_OBJECT_PROFILE,
   'chrome-2026-12-13': JSON_OBJECT_PROFILE,
+  'draft-2026-12-18': {
+    ...JSON_OBJECT_PROFILE,
+    executeToolArgument: 'receiver',
+    toolProperties: ['name', 'naturalLanguageProperties', 'execute'],
+    events: ['toolchange'],
+    toolManager: {
+      events: ['toolactivated', 'toolcancel'],
+      metadataProperties: [
+        'title',
+        'description',
+        'inputSchema',
+        'outputSchema',
+        'annotations',
+      ],
+    },
+  },
 }
 
 /**
@@ -111,12 +142,8 @@ export const API_OPTIONS: Readonly<Record<string, readonly string[]>> = {
   registerTool: ['exposedTo', 'signal'],
   getTools: ['fromOrigins'],
   executeTool: ['signal'],
+  execute: ['signal'],
 }
-
-/**
- * Methods shared by every supported API snapshot.
- */
-export const API_METHODS = new Set(['registerTool', 'getTools', 'executeTool'])
 
 /**
  * Methods removed from the supported WebMCP API snapshots.

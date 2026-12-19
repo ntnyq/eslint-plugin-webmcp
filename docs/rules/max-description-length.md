@@ -10,15 +10,19 @@ Optional code-point budgets, defaulting to tool 500 and parameter 150. These are
 
 ```js
 /* eslint webmcp/max-description-length: ["warn", { "tool": 20 }] */
-document.modelContext.registerTool({
-  description: 'Search all products in the catalog',
+window.toolManager.registerTool({
+  naturalLanguageProperties: {
+    description: 'Search all products in the catalog',
+  },
 })
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool({ description: 'Search products' })
+window.toolManager.registerTool({
+  naturalLanguageProperties: { description: 'Search products' },
+})
 ```
 
 Examples focus on this rule; other enabled rules can require additional tool fields.

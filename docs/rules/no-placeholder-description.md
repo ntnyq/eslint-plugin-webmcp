@@ -9,14 +9,18 @@ Matches the entire trimmed description case-insensitively against placeholders. 
 ## Incorrect
 
 ```js
-document.modelContext.registerTool({ description: 'TODO' })
+window.toolManager.registerTool({
+  naturalLanguageProperties: { description: 'TODO' },
+})
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool({
-  description: 'List TODO comments in this project',
+window.toolManager.registerTool({
+  naturalLanguageProperties: {
+    description: 'List TODO comments in this project',
+  },
 })
 ```
 

@@ -17,7 +17,7 @@ export const noUnknownApiOptions = createApiRule({
       'Option "{{name}}" is not declared for {{method}} in {{target}} and may be ignored.',
   },
   check(call, analyzer, context, [options]) {
-    if (!isCurrentCall(call, analyzer.settings.target)) {
+    if (!isCurrentCall(call)) {
       return
     }
 

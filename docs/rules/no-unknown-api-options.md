@@ -4,18 +4,18 @@ Catch unrecognized or misplaced API options.
 
 Recommended: **—**. Strict: **warn**. No automatic fix.
 
-Checks registerTool second argument (exposedTo/signal), getTools first argument (fromOrigins), and executeTool third argument (signal). allowOptions permits custom fields. Unknown fields may be ignored by the browser.
+Checks registerTool second argument (exposedTo/signal), getTools first argument (fromOrigins), the second argument of `tool.execute()` (signal) and the third argument of historical `executeTool()` (signal). allowOptions permits custom fields. Unknown fields may be ignored by the browser.
 
 ## Incorrect
 
 ```js
-document.modelContext.registerTool(tool, { abortSignal: controller.signal })
+window.toolManager.registerTool(tool, { abortSignal: controller.signal })
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool(tool, { signal: controller.signal })
+window.toolManager.registerTool(tool, { signal: controller.signal })
 ```
 
 Examples focus on this rule; other enabled rules can require additional tool fields.

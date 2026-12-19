@@ -9,13 +9,13 @@ Static strings must contain 1–128 ASCII letters, digits, underscores, hyphens 
 ## Incorrect
 
 ```js
-document.modelContext.registerTool({ name: 'search products' })
+window.toolManager.registerTool({ name: 'search products' })
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool({ name: 'catalog.search-products' })
+window.toolManager.registerTool({ name: 'catalog.search-products' })
 ```
 
 Examples focus on this rule; other enabled rules can require additional tool fields.

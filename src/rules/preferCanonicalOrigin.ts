@@ -20,7 +20,7 @@ export const preferCanonicalOrigin = createApiRule({
       'This option matches the entire origin; credentials, paths, queries and fragments do not narrow its scope.',
   },
   check(call, analyzer, context) {
-    const node = getOrigins(call, analyzer)
+    const node = getOrigins(call)
 
     if (!node) {
       return

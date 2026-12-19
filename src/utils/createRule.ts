@@ -8,7 +8,7 @@ import { getAnalyzer } from './analysis/api'
  * ESLint rule factory that adds a documentation URL for each rule ID.
  */
 // oxlint-disable-next-line new-cap -- RuleCreator is the upstream factory name.
-const createRule = ESLintUtils.RuleCreator<RuleDocs>(
+export const createRule = ESLintUtils.RuleCreator<RuleDocs>(
   name => `${RULE_DOCS_BASE_URL}/${name}.md`,
 )
 
@@ -50,6 +50,7 @@ export function createApiRule<
       const analyzer = getAnalyzer(
         context.sourceCode,
         context.settings['webmcp'],
+        definition.analysis,
       )
 
       return {

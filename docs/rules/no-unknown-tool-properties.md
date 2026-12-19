@@ -4,18 +4,26 @@ Catch unrecognized tool definition properties.
 
 Recommended: **—**. Strict: **warn**. No automatic fix.
 
-All targets recognize name, title, description, inputSchema, execute and annotations. The November and December targets additionally recognize the optional outputSchema; September and October targets still report it as unknown. Unknown dictionary fields may be ignored by the platform. allowProperties permits application extensions.
+For `draft-2026-12-18`, only `name`, `execute` and `naturalLanguageProperties` belong at the top level. Move `title`, `description`, `inputSchema`, `outputSchema` and `annotations` into the nested dictionary. Unknown fields at either level may be ignored. The `allowProperties` option applies to both levels.
+
+Earlier targets use flat fields. September and October targets also report `outputSchema` as unknown.
 
 ## Incorrect
 
 ```js
-document.modelContext.registerTool({ input_schema: {} })
+window.toolManager.registerTool({ description: 'Search products' })
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool({ inputSchema: {} })
+window.toolManager.registerTool({
+  naturalLanguageProperties: {
+    description: 'Search products',
+    inputSchema: {},
+    outputSchema: {},
+  },
+})
 ```
 
 Examples focus on this rule; other enabled rules can require additional tool fields.

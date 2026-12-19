@@ -6,16 +6,22 @@ Recommended: **—**. Strict: **—**. No automatic fix.
 
 Optional product policy: require a provided title that is not known to be undefined, empty or whitespace-only. Dynamic localization functions satisfy presence. The native API does not require a title.
 
+On the default target, this policy applies only inside a supplied `naturalLanguageProperties` dictionary.
+
 ## Incorrect
 
 ```js
-document.modelContext.registerTool({ name: 'search' })
+window.toolManager.registerTool({
+  naturalLanguageProperties: { description: 'Search products' },
+})
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool({ name: 'search', title: 'Search products' })
+window.toolManager.registerTool({
+  naturalLanguageProperties: { title: 'Search products' },
+})
 ```
 
 Examples focus on this rule; other enabled rules can require additional tool fields.

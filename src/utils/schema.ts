@@ -177,7 +177,11 @@ export function createSchemaRule(property: 'inputSchema' | 'outputSchema') {
     check(call, analyzer, context, [options]) {
       const profile = PROFILES[analyzer.settings.target]
 
-      if (!profile.toolProperties.includes(property)) {
+      if (
+        !(
+          profile.toolManager?.metadataProperties ?? profile.toolProperties
+        ).includes(property)
+      ) {
         return
       }
 

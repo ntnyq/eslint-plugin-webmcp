@@ -1,22 +1,44 @@
-import { API_METHODS, DEFAULT_TARGET, PROFILES } from '../constants'
-import type { WebMcpSettings, WebMcpTarget, WebMcpWrapper } from '../types'
+import { DEFAULT_TARGET, PROFILES } from '../constants'
+import type {
+  ApiCall,
+  WebMcpSettings,
+  WebMcpTarget,
+  WebMcpWrapper,
+} from '../types'
 
 /**
- * Check whether an API method is available in the selected snapshot.
+ * Resolve the receiver required for a method on a fixed API snapshot.
  *
  * @param target API snapshot used for linting.
- * @param method ModelContext member name.
- * @returns Whether the snapshot supports the method.
+ * @param method Native member name.
+ * @returns The required receiver, or undefined for an unsupported method.
  */
-export function supportsApiMethod(
+export function getMethodReceiver(
   target: WebMcpTarget,
   method: string,
-): boolean {
-  return (
-    API_METHODS.has(method) ||
-    (method === 'waitForToolsUntil' &&
-      PROFILES[target].supportsWaitForToolsUntil === true)
-  )
+): ApiCall['expectedReceiver'] {
+  const profile = PROFILES[target]
+
+  switch (method) {
+    case 'getTools':
+      return 'document'
+    case 'registerTool':
+    case 'waitForToolsUntil':
+      if (
+        method === 'waitForToolsUntil' &&
+        !profile.supportsWaitForToolsUntil
+      ) {
+        return undefined
+      }
+
+      return profile.toolManager ? 'manager' : 'document'
+    case 'executeTool':
+      return profile.executeToolArgument === 'receiver' ? undefined : 'document'
+    case 'execute':
+      return profile.executeToolArgument === 'receiver' ? 'tool' : undefined
+    default:
+      return undefined
+  }
 }
 
 /**

@@ -6,6 +6,8 @@ import type { WebMcpTarget } from 'eslint-plugin-webmcp'
 
 const tool =
   '{name: "search", description: "Search products", execute() { return "ok" }}'
+const definition =
+  '{name: "search", naturalLanguageProperties: {description: "Search products", inputSchema: {}, outputSchema: {}}, execute() { return "ok" }}'
 const eslint = new ESLint({
   overrideConfigFile: true,
   overrideConfig: [
@@ -14,11 +16,11 @@ const eslint = new ESLint({
   ],
 })
 const [javascript] = await eslint.lintText(
-  `document.modelContext.registerTool(${tool})`,
+  `window.toolManager.registerTool(${definition})`,
   { filePath: 'example.js' },
 )
 const [typescript] = await eslint.lintText(
-  `document.modelContext.registerTool(${tool} as const)`,
+  `window.toolManager.registerTool(${definition} as const)`,
   { filePath: 'example.ts' },
 )
 
@@ -27,14 +29,24 @@ assert.deepEqual(javascript.messages, [])
 assert.ok(typescript)
 assert.deepEqual(typescript.messages, [])
 const [invalid] = await eslint.lintText(
-  'document.modelContext.registerTool({})',
+  'window.toolManager.registerTool({naturalLanguageProperties: {}})',
   { filePath: 'example.js' },
 )
 
 assert.ok(invalid)
-assert.equal(invalid.errorCount, 3)
+assert.equal(invalid.errorCount, 5)
 assert.ok(invalid.messages[0])
 assert.equal(invalid.messages[0].ruleId, 'webmcp/require-tool-properties')
+const [execution] = await eslint.lintText(
+  'const [tool] = await document.modelContext.getTools(); tool.execute("{}", {signal: false})',
+  { filePath: 'example.js' },
+)
+
+assert.ok(execution)
+assert.deepEqual(
+  execution.messages.map(message => message.ruleId),
+  ['webmcp/no-incompatible-execute-arguments', 'webmcp/valid-abort-signal'],
+)
 await Promise.all(
   (
     [
@@ -135,7 +147,38 @@ await Promise.all(
     )
   }),
 )
-assert.equal(Object.keys(plugin.rules).length, 25)
+const strict = new ESLint({
+  overrideConfigFile: true,
+  overrideConfig: [plugin.configs.strict],
+})
+const presetCode = `window.toolManager.registerTool(${definition})
+   window.toolManager.registerTool(${definition})
+   document.modelContext.ontoolcancel = cancel
+   const [first, second] = await document.modelContext.getTools()
+   first.name = "other"
+   second.execute()`
+const [recommendedResult] = await eslint.lintText(presetCode, {
+  filePath: 'example.js',
+})
+const [strictResult] = await strict.lintText(presetCode, {
+  filePath: 'example.js',
+})
+
+assert.ok(recommendedResult)
+assert.ok(strictResult)
+assert.deepEqual(
+  recommendedResult.messages.map(({ ruleId, severity }) => [ruleId, severity]),
+  [['webmcp/no-mutating-discovered-tool', 2]],
+)
+assert.deepEqual(
+  strictResult.messages.map(({ ruleId, severity }) => [ruleId, severity]),
+  [
+    ['webmcp/no-duplicate-registration', 1],
+    ['webmcp/no-misplaced-event-handlers', 1],
+    ['webmcp/no-mutating-discovered-tool', 2],
+  ],
+)
+assert.equal(Object.keys(plugin.rules).length, 30)
 console.log(
-  'Built package: 25 rules, JS/TS Flat Config and all ten targets verified.',
+  'Built package: 30 rules, JS/TS Flat Config and all eleven targets verified.',
 )

@@ -1,6 +1,9 @@
 import { maxDescriptionLength } from './maxDescriptionLength'
+import { noDuplicateRegistration } from './noDuplicateRegistration'
 import { noEmptyDescription } from './noEmptyDescription'
 import { noIncompatibleExecuteArguments } from './noIncompatibleExecuteArguments'
+import { noMisplacedEventHandlers } from './noMisplacedEventHandlers'
+import { noMutatingDiscoveredTool } from './noMutatingDiscoveredTool'
 import { noPlaceholderDescription } from './noPlaceholderDescription'
 import { noPreabortedRegistrationSignal } from './noPreabortedRegistrationSignal'
 import { noUnboundApiCall } from './noUnboundApiCall'
@@ -9,10 +12,12 @@ import { noUnknownModelContextEvents } from './noUnknownModelContextEvents'
 import { noUnknownToolProperties } from './noUnknownToolProperties'
 import { noUnsupportedApi } from './noUnsupportedApi'
 import { preferCanonicalOrigin } from './preferCanonicalOrigin'
+import { preferExecutionSignal } from './preferExecutionSignal'
 import { preferParameterDescriptions } from './preferParameterDescriptions'
 import { preferToolTitle } from './preferToolTitle'
 import { requireApiArguments } from './requireApiArguments'
 import { requireExplicitAnnotations } from './requireExplicitAnnotations'
+import { requireNaturalLanguageProperties } from './requireNaturalLanguageProperties'
 import { requireToolProperties } from './requireToolProperties'
 import { toolNameConvention } from './toolNameConvention'
 import { validAbortSignal } from './validAbortSignal'
@@ -53,4 +58,9 @@ export const rules = {
   'no-placeholder-description': noPlaceholderDescription,
   'tool-name-convention': toolNameConvention,
   'require-explicit-annotations': requireExplicitAnnotations,
+  'require-natural-language-properties': requireNaturalLanguageProperties,
+  'no-duplicate-registration': noDuplicateRegistration,
+  'no-misplaced-event-handlers': noMisplacedEventHandlers,
+  'no-mutating-discovered-tool': noMutatingDiscoveredTool,
+  'prefer-execution-signal': preferExecutionSignal,
 }

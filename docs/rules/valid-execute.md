@@ -9,13 +9,13 @@ Only provably non-callable values are rejected. Synchronous functions, async fun
 ## Incorrect
 
 ```js
-document.modelContext.registerTool({ execute: false })
+window.toolManager.registerTool({ execute: false })
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool({
+window.toolManager.registerTool({
   execute() {
     return 'ok'
   },

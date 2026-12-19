@@ -38,6 +38,12 @@ export interface ApiRuleDefinition<
   description: string
 
   /**
+   * Opt into tracing native aliases across known attribute writes.
+   * Defaults to the original call analysis.
+   */
+  analysis?: 'calls' | 'members'
+
+  /**
    * ESLint rule category. Defaults to problem.
    */
   type?: 'problem' | 'suggestion'

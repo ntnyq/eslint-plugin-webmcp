@@ -6,17 +6,23 @@ Recommended: **—**. Strict: **—**. No automatic fix.
 
 Optional policy to explicitly evaluate selected fields, default readOnlyHint and consequentialHint. Missing or undefined hints are reported; unknown spreads/dynamic hints are skipped. fields accepts readOnlyHint, untrustedContentHint, consequentialHint and debugging. Fields unsupported by the selected target are skipped: debugging is required on targets from October onward when explicitly configured. It never chooses true or false for the author.
 
+On the default target, this policy applies only inside a supplied `naturalLanguageProperties` dictionary.
+
 ## Incorrect
 
 ```js
-document.modelContext.registerTool({ annotations: {} })
+window.toolManager.registerTool({
+  naturalLanguageProperties: { annotations: {} },
+})
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool({
-  annotations: { readOnlyHint: true, consequentialHint: false },
+window.toolManager.registerTool({
+  naturalLanguageProperties: {
+    annotations: { readOnlyHint: true, consequentialHint: false },
+  },
 })
 ```
 

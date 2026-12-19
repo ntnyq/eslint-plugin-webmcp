@@ -11,17 +11,21 @@ A statically known `description: undefined` is omitted from JSON and counts as m
 ## Incorrect
 
 ```js
-document.modelContext.registerTool({
-  inputSchema: { properties: { query: { type: 'string' } } },
+window.toolManager.registerTool({
+  naturalLanguageProperties: {
+    inputSchema: { properties: { query: { type: 'string' } } },
+  },
 })
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool({
-  inputSchema: {
-    properties: { query: { type: 'string', description: 'Search keywords' } },
+window.toolManager.registerTool({
+  naturalLanguageProperties: {
+    inputSchema: {
+      properties: { query: { type: 'string', description: 'Search keywords' } },
+    },
   },
 })
 ```

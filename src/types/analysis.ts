@@ -1,7 +1,7 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 
 /**
- * Static facts about a recognized ModelContext or configured wrapper call.
+ * Static facts about a recognized WebMCP or configured wrapper call.
  */
 export interface ApiCall {
   /**
@@ -10,14 +10,24 @@ export interface ApiCall {
   node: TSESTree.CallExpression
 
   /**
-   * ModelContext method name or the definition marker for a wrapper.
+   * Native method name or the definition marker for a wrapper.
    */
   method: string
 
   /**
-   * Global owning ModelContext or the wrapper marker.
+   * Resolved receiver or the wrapper marker.
    */
-  receiver: 'document' | 'navigator' | 'wrapper'
+  receiver: 'document' | 'navigator' | 'manager' | 'tool' | 'wrapper'
+
+  /**
+   * Required receiver for this method in the selected target, if supported.
+   */
+  expectedReceiver: 'document' | 'manager' | 'tool' | undefined
+
+  /**
+   * Natural language fields, read from the definition itself on older targets.
+   */
+  metadata: ObjectFacts | undefined
 
   /**
    * Whether the call retains its receiver or invokes a wrapper directly.
@@ -33,6 +43,11 @@ export interface ApiCall {
    * Tool argument expression at its known position, when provided.
    */
   toolNode: TSESTree.Node | undefined
+
+  /**
+   * Execution input at its method-specific position, if statically located.
+   */
+  inputNode: TSESTree.Node | undefined
 
   /**
    * Known API option fields, if its argument can be analyzed.

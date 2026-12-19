@@ -9,15 +9,11 @@ import { resolveExpression } from './analysis/static'
  * Find the origin list option on a supported registration or discovery call.
  *
  * @param call Static facts about the candidate API call.
- * @param analyzer Analyzer holding the selected API target.
  * @returns The origin list expression, or undefined if the option is
  *   unavailable.
  */
-export function getOrigins(
-  call: ApiCall,
-  analyzer: ApiAnalyzer,
-): TSESTree.Node | undefined {
-  if (!isCurrentCall(call, analyzer.settings.target)) {
+export function getOrigins(call: ApiCall): TSESTree.Node | undefined {
+  if (!isCurrentCall(call)) {
     return undefined
   }
 

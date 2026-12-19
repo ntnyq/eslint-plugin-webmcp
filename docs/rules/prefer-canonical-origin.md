@@ -9,7 +9,7 @@ Reports credentials, non-root paths, queries and fragments because the permissio
 ## Incorrect
 
 ```js
-document.modelContext.registerTool(tool, {
+window.toolManager.registerTool(tool, {
   exposedTo: ['https://agent.example/private?team=alpha'],
 })
 ```
@@ -17,7 +17,7 @@ document.modelContext.registerTool(tool, {
 ## Correct
 
 ```js
-document.modelContext.registerTool(tool, {
+window.toolManager.registerTool(tool, {
   exposedTo: ['https://agent.example'],
 })
 ```

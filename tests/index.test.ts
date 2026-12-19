@@ -6,12 +6,12 @@ import type { WebMcpConfigOptions } from '../src'
 import { rules } from '../src/rules'
 
 const validTool =
-  'document.modelContext.registerTool({name: "search", description: "Search products", execute() { return "ok" }})'
+  'window.toolManager.registerTool({name: "search", naturalLanguageProperties: {description: "Search products", inputSchema: {}, outputSchema: {}}, execute() { return "ok" }})'
 
 describe('public plugin and config', () => {
   it('exports versioned metadata, all implemented rules and self-referencing presets', () => {
     expect(plugin.meta?.name).toBe('eslint-plugin-webmcp')
-    expect(Object.keys(plugin.rules)).toHaveLength(25)
+    expect(Object.keys(plugin.rules)).toHaveLength(30)
     expect(plugin.configs.recommended.plugins?.['webmcp']).toBe(plugin)
     expect(plugin.configs.strict.plugins?.['webmcp']).toBe(plugin)
     expect(plugin.configs.recommended.languageOptions).toBeUndefined()
@@ -27,6 +27,61 @@ describe('public plugin and config', () => {
     expect(
       plugin.configs.strict.rules?.['webmcp/tool-name-convention'],
     ).toBeUndefined()
+  })
+
+  it.each([
+    ['no-duplicate-registration', undefined, 'warn'],
+    ['no-misplaced-event-handlers', undefined, 'warn'],
+    ['no-mutating-discovered-tool', 'error', 'error'],
+    ['prefer-execution-signal', undefined, undefined],
+  ] as const)('sets preset severities for %s', (name, recommended, strict) => {
+    const id = `webmcp/${name}`
+
+    expect(plugin.rules[name]).toBeDefined()
+    expect(plugin.configs.recommended.rules?.[id]).toBe(recommended)
+    expect(plugin.configs.strict.rules?.[id]).toBe(strict)
+  })
+
+  it('checks aliases across attribute writes and leaves execution signals optional', () => {
+    const code = `
+      const manager = window.toolManager
+      manager.ontoolchange = refresh
+      manager.registerTool({name: 'search', execute})
+      manager.registerTool({name: 'search', execute})
+      const ctx = document.modelContext
+      ctx.ontoolchange = refresh
+      const [tool] = await ctx.getTools()
+      tool.name = 'other'
+      tool.execute(false)
+    `
+    const linter = new Linter()
+    const { recommended, strict } = plugin.configs
+    const signal = {
+      rules: { 'webmcp/prefer-execution-signal': 'warn' },
+    } satisfies Linter.Config
+    const diagnostics = (configs: Linter.Config[]) =>
+      linter
+        .verify(code, configs)
+        .map(({ ruleId, severity }) => [ruleId, severity])
+    const readonly = ['webmcp/no-mutating-discovered-tool', 2]
+    const strictMessages = [
+      ['webmcp/no-misplaced-event-handlers', 1],
+      ['webmcp/no-duplicate-registration', 1],
+      readonly,
+    ]
+
+    expect(diagnostics([recommended])).toStrictEqual([readonly])
+    expect(diagnostics([strict])).toStrictEqual(strictMessages)
+
+    for (const configs of [
+      [strict, signal],
+      [signal, strict],
+    ]) {
+      expect(diagnostics(configs)).toStrictEqual([
+        ...strictMessages,
+        ['webmcp/prefer-execution-signal', 1],
+      ])
+    }
   })
 
   it('accepts correct JavaScript through actual ESLint Flat Config', () => {
@@ -116,7 +171,7 @@ describe('public plugin and config', () => {
       target: 'chrome-2026-09-01',
     })
     expect(plugin.configs.recommended.settings?.['webmcp']).toStrictEqual({
-      target: 'draft-2026-12-10',
+      target: 'draft-2026-12-18',
     })
     expect(
       new Linter().verify('document.modelContext.registerTool({})', config, {
@@ -130,13 +185,13 @@ describe('public plugin and config', () => {
     const code = 'document.modelContext.executeTool(tool, "{}")'
 
     expect(linter.verify(code, createConfig())[0]?.ruleId).toBe(
-      'webmcp/no-incompatible-execute-arguments',
+      'webmcp/no-unsupported-api',
     )
     expect(
       linter.verify(code, createConfig({ target: 'chrome-2026-09-01' })),
     ).toStrictEqual([])
     expect(linter.verify(code, createConfig())[0]?.ruleId).toBe(
-      'webmcp/no-incompatible-execute-arguments',
+      'webmcp/no-unsupported-api',
     )
   })
 
@@ -165,7 +220,7 @@ describe('public plugin and config', () => {
     )
 
     expect(messages.map(message => message.ruleId)).toStrictEqual(
-      Array.from({ length: 3 }, () => 'webmcp/require-tool-properties'),
+      Array.from({ length: 2 }, () => 'webmcp/require-tool-properties'),
     )
     expect(
       linter.verify(

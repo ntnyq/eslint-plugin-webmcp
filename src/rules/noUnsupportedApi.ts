@@ -2,8 +2,7 @@ import { LEGACY_METHODS } from '../constants'
 import { createApiRule, isNativeMethod } from '../utils'
 
 /**
- * Report navigator.modelContext calls and removed methods on
- * document.modelContext.
+ * Report legacy entry points and methods called on the wrong receiver.
  */
 export const noUnsupportedApi = createApiRule({
   name: 'no-unsupported-api',
@@ -12,12 +11,13 @@ export const noUnsupportedApi = createApiRule({
   defaultOptions: [],
   messages: {
     legacy:
-      '{{target}} uses document.modelContext; migrate the entry point and registration lifecycle together.',
+      '{{target}} does not support navigator.modelContext. Use the WebMCP entry point for this target.',
+    moved: 'Use {{replacement}} for {{target}}.',
     removed:
       '{{method}} is not supported by {{target}}. Registration lifetime is controlled by options.signal.',
   },
   check(call, analyzer, context) {
-    if (!isNativeMethod(call, analyzer.settings.target)) {
+    if (!isNativeMethod(call)) {
       return
     }
 
@@ -32,6 +32,17 @@ export const noUnsupportedApi = createApiRule({
         node: call.node.callee,
         messageId: 'removed',
         data: { target: analyzer.settings.target, method: call.method },
+      })
+    } else if (call.receiver !== call.expectedReceiver) {
+      const replacement =
+        call.method === 'executeTool' || call.method === 'execute'
+          ? 'tool.execute(input, options) on a Tool returned by document.modelContext.getTools()'
+          : `${call.expectedReceiver === 'manager' ? 'window.toolManager' : 'document.modelContext'}.${call.method}()`
+
+      context.report({
+        node: call.node.callee,
+        messageId: 'moved',
+        data: { target: analyzer.settings.target, replacement },
       })
     }
   },

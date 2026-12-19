@@ -1,21 +1,21 @@
 # no-unknown-model-context-events
 
-Catch unrecognized native ModelContext event names.
+Catch unrecognized native WebMCP event names.
 
 Recommended: **—**. Strict: **warn**. No automatic fix.
 
-Checks static event names in native addEventListener/removeEventListener calls. September targets declare only toolchange. Targets from October onward also declare toolactivated and toolcancel on document.modelContext. EventTarget custom events are legal; list intentional names in allowEvents. Other EventTargets and event-handler property assignments are excluded.
+Checks static event names in native addEventListener/removeEventListener calls. September targets declare only toolchange. The default target declares `toolchange` on `document.modelContext` and `toolactivated` and `toolcancel` on `window.toolManager`. October through December 13 targets declare all three on `document.modelContext`. EventTarget custom events are legal; list intentional names in allowEvents. Other EventTargets and event-handler property assignments are excluded.
 
 ## Incorrect
 
 ```js
-document.modelContext.addEventListener('toolschange', refresh)
+document.modelContext.addEventListener('toolactivated', refresh)
 ```
 
 ## Correct
 
 ```js
-document.modelContext.addEventListener('toolchange', refresh)
+window.toolManager.addEventListener('toolactivated', refresh)
 ```
 
 Examples focus on this rule; other enabled rules can require additional tool fields.

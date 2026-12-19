@@ -9,13 +9,13 @@ Checks exposedTo and fromOrigins. Known primitive lists except undefined and pla
 ## Incorrect
 
 ```js
-document.modelContext.registerTool(tool, { exposedTo: ['*', '/agent'] })
+window.toolManager.registerTool(tool, { exposedTo: ['*', '/agent'] })
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool(tool, {
+window.toolManager.registerTool(tool, {
   exposedTo: ['https://agent.example', 'http://localhost:3000'],
 })
 ```

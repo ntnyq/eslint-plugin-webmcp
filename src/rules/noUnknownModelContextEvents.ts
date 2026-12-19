@@ -7,40 +7,67 @@ import { createApiRule, readString, stringListOption } from '../utils'
  */
 export const noUnknownModelContextEvents = createApiRule({
   name: 'no-unknown-model-context-events',
-  description: 'Catch unrecognized native ModelContext event names.',
+  description: 'Catch unrecognized native WebMCP event names.',
   type: 'suggestion',
   strict: 'warn',
   defaultOptions: [{ allowEvents: [] as string[] }],
   schema: stringListOption('allowEvents'),
   messages: {
+    misplaced: 'Listen for "{{event}}" on {{receiver}} in {{target}}.',
     unknown:
       'Event "{{event}}" is not declared by {{target}}. Native events: {{events}}. Allow intentional custom events explicitly.',
   },
   check(call, analyzer, context, [options]) {
     if (
-      call.receiver !== 'document' ||
+      (call.receiver !== 'document' && call.receiver !== 'manager') ||
       !call.bound ||
       !['addEventListener', 'removeEventListener'].includes(call.method)
     ) {
       return
     }
 
+    const profile = PROFILES[analyzer.settings.target]
+    const events =
+      call.receiver === 'manager' ? profile.toolManager?.events : profile.events
     const [node] = call.node.arguments
     const event = readString(analyzer.source, node)
 
     if (
       node &&
       event !== undefined &&
-      !PROFILES[analyzer.settings.target].events.includes(event) &&
+      events &&
+      !events.includes(event) &&
       !options.allowEvents.includes(event)
     ) {
+      const otherEvents =
+        call.receiver === 'manager'
+          ? profile.events
+          : profile.toolManager?.events
+
+      if (otherEvents?.includes(event)) {
+        context.report({
+          node,
+          messageId: 'misplaced',
+          data: {
+            event,
+            target: analyzer.settings.target,
+            receiver:
+              call.receiver === 'manager'
+                ? 'document.modelContext'
+                : 'window.toolManager',
+          },
+        })
+
+        return
+      }
+
       context.report({
         node,
         messageId: 'unknown',
         data: {
           event,
           target: analyzer.settings.target,
-          events: PROFILES[analyzer.settings.target].events.join(', '),
+          events: events.join(', '),
         },
       })
     }

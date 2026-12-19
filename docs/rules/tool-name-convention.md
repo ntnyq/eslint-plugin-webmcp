@@ -9,13 +9,13 @@ Optional policy, default snake_case. style also accepts kebab-case, camelCase or
 ## Incorrect
 
 ```js
-document.modelContext.registerTool({ name: 'search-products' })
+window.toolManager.registerTool({ name: 'search-products' })
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool({ name: 'search_products' })
+window.toolManager.registerTool({ name: 'search_products' })
 ```
 
 Examples focus on this rule; other enabled rules can require additional tool fields.

@@ -1,23 +1,25 @@
 # no-incompatible-execute-arguments
 
-Use the executeTool input representation required by the target.
+Use the execution input representation required by the target.
 
 Recommended: **error**. Strict: **error**. No automatic fix.
 
-Examples use the default `draft-2026-12-10` target. Only `chrome-2026-09-01` requires JSON text and reports object or array syntax. `require-api-arguments` checks its required second argument. All other targets expect an optional object. Dynamic expressions are skipped.
+Examples use the default `draft-2026-12-18` target. Only `chrome-2026-09-01` requires JSON text and reports object or array syntax. `require-api-arguments` checks its required second argument. The default checks the first argument of `tool.execute()` on [recognized Tool handles](../analysis.md#consumer-tool-arguments). All other targets check the second argument of `executeTool()`. Dynamic expressions are skipped.
 
 December targets also report a known BigInt in the input object or array and a root `toJSON()` that returns a primitive. See [serialization limits](../analysis.md#json-serialization).
 
 ## Incorrect
 
 ```js
-document.modelContext.executeTool(tool, { toJSON: () => 'keyboard' })
+const [tool] = await document.modelContext.getTools()
+await tool.execute({ toJSON: () => 'keyboard' })
 ```
 
 ## Correct
 
 ```js
-document.modelContext.executeTool(tool, { query: 'keyboard' })
+const [tool] = await document.modelContext.getTools()
+await tool.execute({ query: 'keyboard' })
 ```
 
 Examples focus on this rule; other enabled rules can require additional tool fields.

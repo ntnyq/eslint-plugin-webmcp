@@ -5,6 +5,7 @@ export const API_OPTION_INDICES: Readonly<Record<string, number>> = {
   registerTool: 1,
   getTools: 0,
   executeTool: 2,
+  execute: 1,
 }
 
 /**

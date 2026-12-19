@@ -139,7 +139,7 @@ function getExecutionOwner(node: TSESTree.Node): TSESTree.Node {
  * @param node Member expression whose use is being checked.
  * @returns Whether the member is written to or deleted.
  */
-function isWriteTarget(node: TSESTree.MemberExpression): boolean {
+export function isWriteTarget(node: TSESTree.MemberExpression): boolean {
   let current: TSESTree.Node = node
 
   while (current.parent) {
@@ -197,12 +197,16 @@ function isWriteTarget(node: TSESTree.MemberExpression): boolean {
  *
  * @param source ESLint source that supplies scope information.
  * @param variable Receiver binding to inspect for mutations and escapes.
+ * @param allowGuard Whether a truthiness test can guard an optional handle.
+ * @param allowedWrites Known attributes whose writes preserve method bindings.
  * @param seen Receiver bindings already visited during this traversal.
  * @returns Whether the references preserve the original receiver.
  */
 function hasSafeReceiverReferences(
   source: TSESLint.SourceCode,
   variable: TSESLint.Scope.Variable,
+  allowGuard: boolean,
+  allowedWrites: ReadonlySet<string>,
   seen = new Set<TSESLint.Scope.Variable>(),
 ): boolean {
   if (
@@ -232,8 +236,19 @@ function hasSafeReceiverReferences(
         return false
       }
 
+      if (
+        allowGuard &&
+        ((parent.type === 'IfStatement' && parent.test === node) ||
+          (parent.type === 'LogicalExpression' &&
+            parent.operator === '&&' &&
+            parent.left === node) ||
+          (parent.type === 'UnaryExpression' && parent.operator === '!'))
+      ) {
+        return true
+      }
+
       if (parent.type === 'MemberExpression' && parent.object === node) {
-        return !isWriteTarget(parent)
+        return !isWriteTarget(parent) || allowedWrites.has(getKey(parent) ?? '')
       }
 
       if (
@@ -250,7 +265,13 @@ function hasSafeReceiverReferences(
 
           return (
             alias !== undefined &&
-            hasSafeReceiverReferences(source, alias, seen)
+            hasSafeReceiverReferences(
+              source,
+              alias,
+              allowGuard,
+              allowedWrites,
+              seen,
+            )
           )
         }
       }
@@ -265,13 +286,13 @@ function hasSafeReceiverReferences(
  *
  * @param source ESLint source that supplies scope information.
  * @param node Identifier at its use site.
- * @param mode Ownership checks for a value, native receiver or method alias.
+ * @param mode Ownership checks for a value or method alias.
  * @returns The initializer when the binding is safe to follow, or undefined.
  */
 export function getConstInitializer(
   source: TSESLint.SourceCode,
   node: TSESTree.Identifier,
-  mode: 'value' | 'receiver' | 'method' = 'value',
+  mode: 'value' | 'method' = 'value',
 ): TSESTree.Node | undefined {
   const variable = getVariable(source, node)
 
@@ -307,11 +328,7 @@ export function getConstInitializer(
   const initializer = unwrap(definition.node.init)
   const reads = variable.references.filter(reference => reference.isRead())
 
-  if (mode === 'receiver') {
-    if (!hasSafeReceiverReferences(source, variable)) {
-      return undefined
-    }
-  } else if (
+  if (
     mode === 'value' &&
     initializer.type !== 'Literal' &&
     initializer.type !== 'TemplateLiteral' &&
@@ -322,4 +339,38 @@ export function getConstInitializer(
   }
 
   return initializer
+}
+
+/**
+ * Find a safe receiver declaration, including destructuring and loop bindings.
+ *
+ * @param source ESLint source that supplies scope information.
+ * @param node Identifier at the receiver use site.
+ * @param allowGuard Whether the profile supports guarded handle references.
+ * @param allowedWrites Attribute writes allowed by the current analysis.
+ * @returns The local const declarator when its references preserve ownership.
+ */
+export function getReceiverDeclaration(
+  source: TSESLint.SourceCode,
+  node: TSESTree.Identifier,
+  allowGuard: boolean,
+  allowedWrites: ReadonlySet<string>,
+): TSESTree.VariableDeclarator | undefined {
+  const variable = getVariable(source, node)
+  const definition = variable?.defs[0]
+
+  if (
+    !variable ||
+    variable.defs.length !== 1 ||
+    definition?.type !== 'Variable' ||
+    definition.parent.kind !== 'const' ||
+    definition.parent.parent.type === 'ExportNamedDeclaration' ||
+    definition.node.range[1] > node.range[0] ||
+    getExecutionOwner(definition.node) !== getExecutionOwner(node) ||
+    !hasSafeReceiverReferences(source, variable, allowGuard, allowedWrites)
+  ) {
+    return undefined
+  }
+
+  return definition.node
 }

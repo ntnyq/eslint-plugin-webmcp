@@ -1,12 +1,13 @@
 # Static analysis contract
 
-The shared analyzer identifies API calls before any rule inspects fields. An arbitrary `server.registerTool()` method is outside the plugin's scope. A local `document`, `window`, `globalThis`, `navigator`, `AbortController` or `AbortSignal` binding overrides its global name.
+The shared analyzer identifies API calls before any rule inspects fields. An arbitrary `server.registerTool()` method is outside the plugin's scope. A local `toolManager`, `document`, `window`, `globalThis`, `navigator`, `AbortController` or `AbortSignal` binding overrides its global name.
 
 ## Supported syntax
 
-- Direct document receivers and static computed member names.
+- Direct document receivers and static computed member names. The December 18 target also recognizes `window.toolManager`, `globalThis.toolManager`, the bare global `toolManager` and direct const destructuring from either global object.
+- On that target, registration metadata is read only inside `naturalLanguageProperties`. The same rule applies to configured definition wrappers. Missing or unknown metadata does not trigger title or annotation requirements.
 - Optional chaining, non-null assertions, `as`, angle-bracket assertions and `satisfies` wrappers.
-- Same-execution-scope const receiver aliases with no mutation or escape. Property writes invalidate these aliases, including destructuring assignments, loop assignment targets and TypeScript-wrapped targets; ordinary member reads do not.
+- Same-execution-scope const receiver aliases with no mutation or escape. For call analysis, property writes invalidate these aliases, including destructuring assignments, loop assignment targets and TypeScript-wrapped targets; ordinary member reads do not.
 - Const tool/schema/value aliases with no reassignment; object aliases require a single read, no exports and no cross-function access.
 - Static strings, substitution-free templates, literals, arrays, object literals and simple numeric unary expressions. Arbitrary expressions and calls remain unknown.
 - Known object spreads and last-property-wins behavior. Unknown spreads/computed keys invalidate fields before them. Explicit properties after them remain known; absent fields remain unknown.
@@ -32,16 +33,26 @@ The analyzer never calls a serializer. It skips async functions, generators, com
 
 ## Schema checks
 
-The input and output schema rules share the same validator. Output schemas are checked by November and December targets and remain optional. Callback results are not inferred or checked against them. Platform mode checks fully statically readable values: a provided primitive/null schema is invalid, and BigInt within a serializable static object causes JSON serialization failure. `undefined` is treated as omission. Dynamic subtrees, cycles, accessors, functions and `toJSON` methods are not executed or fully modeled; unknown schemas are skipped. Arrays are objects at the platform layer.
+The input and output schema rules share the same validator. Output schemas are checked by November and December targets. Both schemas are required inside a supplied `naturalLanguageProperties` dictionary on the December 18 target. Earlier targets allow omission. Callback results are not inferred or checked against them. Platform mode checks fully statically readable values: a provided primitive/null schema is invalid, and BigInt within a serializable static object causes JSON serialization failure. `undefined` is treated as omission. Dynamic subtrees, cycles, accessors, functions and `toJSON` methods are not executed or fully modeled; unknown schemas are skipped. Arrays are objects at the platform layer.
 
 JSON Schema mode additionally validates the actual JSON representation with Ajv's 2020-12 meta-schema. There is no compilation of user schemas, remote `$ref` resolution, user format execution, input validation or claim that every contradictory schema is detected. Other declared dialects are skipped; formats and custom keywords are not rejected. Parameter-description traversal visits schema keywords only, not data inside defaults, examples or enums. Schema branches and property maps with a potentially callable `toJSON` are skipped, including unknown spreads that could supply it. A provably non-callable `toJSON` does not block traversal. Unaffected sibling branches remain analyzable. Parameter definitions using `$ref` or `$dynamicRef` are not assumed to lack descriptions.
 
 ## Consumer tool arguments
 
-September and October targets and `draft-2026-11-02` inspect `RegisteredTool` dictionaries. All remaining targets require the native `Tool` interface. Literals and object copies are rejected even when their dictionary fields cannot be read. No accessor or spread is executed to reach this conclusion. Safe const aliases and TypeScript wrappers are resolved using the same ownership limits as other values. Unresolved handles and arbitrary calls remain unknown; discovery provenance, native branding of unknown objects, metadata use and handle freshness are not analyzed.
+On `draft-2026-12-18`, the analyzer recognizes `tool.execute(input, options)` through a bound, awaited `document.modelContext.getTools()` call. It follows direct const array destructuring, static numeric indices, `for (const tool of ...)` bindings and safe local aliases. A discovery result stored in a variable must have a single read. Assignments, escaped handles, destructuring defaults, arbitrary factories and unrelated `execute()` calls are skipped. The analyzer does not infer a tool from its variable name or TypeScript type. It checks the first argument as input and the second as options. The rule `valid-registered-tool` applies only to earlier targets.
+
+September and October targets and `draft-2026-11-02` inspect `RegisteredTool` dictionaries. Other targets with `executeTool()` require the native `Tool` interface. Literals and object copies are rejected even when their dictionary fields cannot be read. No accessor or spread is executed to reach this conclusion. Safe const aliases and TypeScript wrappers are resolved using the same ownership limits as other values. Unresolved handles and arbitrary calls remain unknown; the argument check skips native branding of unknown objects and handle freshness.
+
+## Registration and member writes
+
+[no-duplicate-registration](rules/no-duplicate-registration.md) compares direct registration statements with matching static names within a single statement list. It tracks earlier calls only when no cancellation signal can be supplied. A definition wrapper alone never registers a name. The check keeps separate histories for each block and file.
+
+The four checks in this section follow local const aliases across writes to known event handlers and read-only Tool attributes. Assigning a method or writing an unknown key invalidates the alias. Reassignment of the binding itself, escapes and cross-function alias uses remain unsupported. This separate analysis preserves the alias restrictions for API calls. [no-misplaced-event-handlers](rules/no-misplaced-event-handlers.md) checks known event handler properties. [no-mutating-discovered-tool](rules/no-mutating-discovered-tool.md) uses the discovery patterns above on all native Tool targets and checks only top-level read-only attributes.
+
+[prefer-execution-signal](rules/prefer-execution-signal.md) checks target-specific execution options. Both signal checks distinguish a known omission from dynamic options or a spread that could supply a signal.
 
 ## Performance and safety
 
-Analysis is cached per SourceCode, target, wrapper configuration and call node using weak maps. Traversals have depth, property-count and value-node limits; over-budget analysis becomes unknown. No cross-file registry or mutable global tool-name set is used. A file's diagnostics do not depend on the order of prior linted files.
+Analysis is cached per SourceCode, target, wrapper configuration, analysis mode and call node using weak maps. Traversals have depth, property-count and value-node limits; over-budget analysis becomes unknown. No cross-file registry or mutable global tool-name set is used. A file's diagnostics do not depend on the order of prior linted files.
 
 The plugin does not execute tool callbacks, imported modules, factories or getters; open network connections; rename tools; invent descriptions; change origins; or infer security from annotations. It performs no automatic fixes or suggestions with edits.

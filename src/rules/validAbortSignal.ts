@@ -20,8 +20,7 @@ export const validAbortSignal = createApiRule({
   },
   check(call, analyzer, context) {
     const node =
-      isCurrentCall(call, analyzer.settings.target) &&
-      call.method !== 'getTools'
+      isCurrentCall(call) && call.method !== 'getTools'
         ? call.options?.properties.get('signal')?.value
         : undefined
 

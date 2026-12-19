@@ -21,7 +21,7 @@ export const validOriginList = createApiRule({
     url: '"{{origin}}" cannot be parsed as an absolute origin URL.',
   },
   check(call, analyzer, context) {
-    const node = getOrigins(call, analyzer)
+    const node = getOrigins(call)
 
     if (!node) {
       return

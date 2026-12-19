@@ -41,7 +41,7 @@ export const requireExplicitAnnotations = createApiRule({
       return
     }
 
-    const field = getField(call.tool, 'annotations')
+    const field = getField(call.metadata, 'annotations')
     const object =
       field.kind === 'known'
         ? readObject(analyzer.source, field.node)

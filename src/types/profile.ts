@@ -3,14 +3,35 @@
  */
 export interface WebMcpProfile {
   /**
-   * Input encoding and presence requirements for executeTool.
+   * Input encoding and presence requirements for tool execution.
    */
   executeInput: 'optional-object' | 'required-json-text'
 
   /**
-   * Representation accepted as the first argument to executeTool.
+   * Tool supplied to executeTool or used as the receiver of execute.
    */
-  executeToolArgument: 'registered-tool' | 'native-tool'
+  executeToolArgument: 'registered-tool' | 'native-tool' | 'receiver'
+
+  /**
+   * Read-only attributes returned by getTools on native Tool targets.
+   * Dictionary targets omit this list.
+   */
+  readonlyToolProperties?: readonly string[]
+
+  /**
+   * Registration capabilities for targets that expose window.toolManager.
+   */
+  toolManager?: {
+    /**
+     * Event names declared on ToolManager.
+     */
+    events: readonly string[]
+
+    /**
+     * Allowed members of the optional naturalLanguageProperties dictionary.
+     */
+    metadataProperties: readonly string[]
+  }
 
   /**
    * Supported properties of a tool definition.

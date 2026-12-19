@@ -9,14 +9,18 @@ Empty strings and whitespace-only strings are warned. Whitespace trimming is a p
 ## Incorrect
 
 ```js
-document.modelContext.registerTool({ description: '  ' })
+window.toolManager.registerTool({
+  naturalLanguageProperties: { description: '  ' },
+})
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool({
-  description: 'Search the product catalog',
+window.toolManager.registerTool({
+  naturalLanguageProperties: {
+    description: 'Search the product catalog',
+  },
 })
 ```
 

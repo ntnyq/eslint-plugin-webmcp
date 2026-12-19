@@ -4,9 +4,11 @@ Check platform schema boundaries and optionally JSON Schema 2020-12 syntax.
 
 Recommended: **error**. Strict: **error**. No automatic fix.
 
-Checks the optional `outputSchema` on tool definitions for all November and December targets. On September and October targets, `no-unknown-tool-properties` reports the unsupported field. Omitting the schema or explicitly setting it to `undefined` is allowed.
+The default checks `naturalLanguageProperties.outputSchema`. The field is optional at the top level on November through December 13 targets. On September and October targets, `no-unknown-tool-properties` reports the unsupported field.
 
 This rule shares the conservative validator used by `valid-input-schema`. Platform mode rejects fully known primitives/null and BigInt serialization failures. Arrays count as objects at the platform boundary. Unknown values, dynamic subtrees, cycles, accessors and dynamic serializers are skipped. Opt-in JSON Schema mode validates the JSON representation against the 2020-12 meta-schema; other declared dialects are skipped, and remote references are never fetched.
+
+On the default target, `require-tool-properties` reports missing or undefined schemas inside a supplied `naturalLanguageProperties` dictionary.
 
 On December targets, a simple root `toJSON()` must return a value that serializes to an object or array. JSON Schema mode validates the statically known replacement. See [serialization limits](../analysis.md#json-serialization).
 
@@ -17,16 +19,20 @@ Callback return values are not analyzed or validated against the schema. This ru
 ## Incorrect
 
 ```js
-document.modelContext.registerTool({ outputSchema: { toJSON: () => 'text' } })
+window.toolManager.registerTool({
+  naturalLanguageProperties: { outputSchema: { toJSON: () => 'text' } },
+})
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool({ outputSchema: { type: 'object' } })
+window.toolManager.registerTool({
+  naturalLanguageProperties: { outputSchema: { type: 'object' } },
+})
 ```
 
-Examples use the default `draft-2026-12-10` target. Other enabled rules can require additional tool fields.
+Examples use the default `draft-2026-12-18` target. Other enabled rules can require additional tool fields.
 
 ## Configuration
 

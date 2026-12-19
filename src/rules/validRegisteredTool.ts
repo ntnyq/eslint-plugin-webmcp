@@ -26,7 +26,7 @@ export const validRegisteredTool = createApiRule({
   },
   check(call, analyzer, context) {
     if (
-      !isCurrentCall(call, analyzer.settings.target) ||
+      !isCurrentCall(call) ||
       call.method !== 'executeTool' ||
       !call.toolNode
     ) {

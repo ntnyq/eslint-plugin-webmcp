@@ -23,8 +23,7 @@ export const noPreabortedRegistrationSignal = createApiRule({
   },
   check(call, analyzer, context) {
     const node =
-      isCurrentCall(call, analyzer.settings.target) &&
-      call.method === 'registerTool'
+      isCurrentCall(call) && call.method === 'registerTool'
         ? call.options?.properties.get('signal')?.value
         : undefined
 

@@ -4,18 +4,18 @@ Reject values that are definitely not AbortSignals.
 
 Recommended: **error**. Strict: **error**. No automatic fix.
 
-Checks registerTool and executeTool signal options. Rejects known primitives except undefined, object/array/function literals, and the unshadowed AbortController constructor. Unknown factories, custom instances and controller.signal are skipped. It does not use realm-dependent instanceof checks.
+Checks the signal option on `registerTool()`, `Tool.execute()` and historical `executeTool()` calls. Rejects known primitives except undefined, object/array/function literals, and the unshadowed AbortController constructor. Unknown factories, custom instances and controller.signal are skipped. It does not use realm-dependent instanceof checks.
 
 ## Incorrect
 
 ```js
-document.modelContext.registerTool(tool, { signal: new AbortController() })
+window.toolManager.registerTool(tool, { signal: new AbortController() })
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool(tool, { signal: controller.signal })
+window.toolManager.registerTool(tool, { signal: controller.signal })
 ```
 
 Examples focus on this rule; other enabled rules can require additional tool fields.

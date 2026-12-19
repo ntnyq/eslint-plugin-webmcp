@@ -14,6 +14,7 @@ export type WebMcpTarget =
   | 'chrome-2026-11-26'
   | 'draft-2026-12-10'
   | 'chrome-2026-12-13'
+  | 'draft-2026-12-18'
 
 /**
  * Built-in ESLint configuration presets.

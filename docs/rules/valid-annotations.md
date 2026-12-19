@@ -9,13 +9,17 @@ All targets recognize readOnlyHint, untrustedContentHint and consequentialHint. 
 ## Incorrect
 
 ```js
-document.modelContext.registerTool({ annotations: { readOnlyHint: 'false' } })
+window.toolManager.registerTool({
+  naturalLanguageProperties: { annotations: { readOnlyHint: 'false' } },
+})
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool({ annotations: { readOnlyHint: false } })
+window.toolManager.registerTool({
+  naturalLanguageProperties: { annotations: { readOnlyHint: false } },
+})
 ```
 
 Examples focus on this rule; other enabled rules can require additional tool fields.

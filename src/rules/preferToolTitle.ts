@@ -14,7 +14,7 @@ export const preferToolTitle = createApiRule({
       return
     }
 
-    const title = getField(call.tool, 'title')
+    const title = getField(call.metadata, 'title')
     const value =
       title.kind === 'known'
         ? readValue(analyzer.source, title.node)

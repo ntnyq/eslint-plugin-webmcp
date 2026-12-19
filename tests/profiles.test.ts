@@ -59,6 +59,82 @@ describe('profile integration', () => {
   })
 
   it.each(targets)(
+    'applies both presets to the historical API on $target',
+    ({ target, requiresNativeTool, requiresJsonText }) => {
+      const linter = new Linter()
+      const attribute = target === 'chrome-2026-11-07' ? 'window' : 'source'
+      const code = `
+        const ctx = document.modelContext
+        ctx.ontoolchange = refresh
+        document.modelContext.ontoolactivated = start
+        window.ontoolcancel = cancel
+        ctx.registerTool({name: 'search', description, execute})
+        ctx.registerTool({name: 'search', description, execute})
+        const [tool] = await ctx.getTools()
+        tool.${attribute} = other
+        tool.name = "other"
+        document.modelContext.executeTool(otherTool, ${requiresJsonText ? '"{}"' : '{}'})
+      `
+      const readonly = requiresNativeTool
+        ? [
+            ['webmcp/no-mutating-discovered-tool', 'readonly', 2],
+            ['webmcp/no-mutating-discovered-tool', 'readonly', 2],
+          ]
+        : []
+      const september =
+        target === 'draft-2026-09-04' || target === 'chrome-2026-09-01'
+      const diagnostics = (config: Linter.Config) =>
+        linter
+          .verify(code, config)
+          .map(({ ruleId, messageId, severity }) => [
+            ruleId,
+            messageId,
+            severity,
+          ])
+
+      expect(diagnostics(createConfig({ target }))).toStrictEqual(readonly)
+      expect(
+        diagnostics(createConfig({ target, preset: 'strict' })),
+      ).toStrictEqual([
+        ...(september
+          ? []
+          : [['webmcp/no-misplaced-event-handlers', 'misplaced', 1]]),
+        ['webmcp/no-duplicate-registration', 'duplicate', 1],
+        ...readonly,
+      ])
+    },
+  )
+
+  it('allows legacy files to defer the new checks while retaining existing diagnostics', () => {
+    const files = ['legacy/**/*.js']
+    const config = [
+      createConfig({ target: 'draft-2026-12-10', preset: 'strict', files }),
+      {
+        files,
+        rules: {
+          'webmcp/no-mutating-discovered-tool': 'off',
+          'webmcp/no-duplicate-registration': 'off',
+          'webmcp/no-misplaced-event-handlers': 'off',
+        },
+      },
+    ] satisfies Linter.Config[]
+    const code = `
+      document.modelContext.registerTool({name: 'search', description, execute})
+      document.modelContext.registerTool({name: 'search', description, execute})
+      window.ontoolcancel = cancel
+      const [tool] = await document.modelContext.getTools()
+      tool.title = title
+      document.modelContext.executeTool(otherTool, false)
+    `
+
+    expect(
+      new Linter()
+        .verify(code, config, { filename: 'legacy/app.js' })
+        .map(message => message.ruleId),
+    ).toStrictEqual(['webmcp/no-incompatible-execute-arguments'])
+  })
+
+  it.each(targets)(
     'checks JSON serialization for $target',
     ({ target, requiresJsonObject, requiresJsonText }) => {
       const code = `
@@ -93,20 +169,20 @@ describe('profile integration', () => {
     },
   )
 
-  it('uses the December 10 draft for both presets and manual configurations', () => {
+  it('uses the December 18 draft for both presets and manual configurations', () => {
     for (const config of [
       plugin.configs.recommended,
       plugin.configs.strict,
       createConfig(),
     ]) {
       expect(config.settings?.['webmcp']).toStrictEqual({
-        target: 'draft-2026-12-10',
+        target: 'draft-2026-12-18',
       })
     }
 
     expect(
       new Linter().verify(
-        'document.modelContext.addEventListener("toolactivated", refresh)',
+        'window.toolManager.addEventListener("toolactivated", refresh)',
         {
           plugins: { webmcp: plugin },
           rules: { 'webmcp/no-unknown-model-context-events': 'error' },
@@ -115,26 +191,29 @@ describe('profile integration', () => {
     ).toStrictEqual([])
     expect(
       new Linter()
-        .verify('document.modelContext.registerTool({outputSchema: null})', {
-          plugins: { webmcp: plugin },
-          rules: { 'webmcp/valid-output-schema': 'error' },
-        })
+        .verify(
+          'window.toolManager.registerTool({naturalLanguageProperties: {outputSchema: null}})',
+          {
+            plugins: { webmcp: plugin },
+            rules: { 'webmcp/valid-output-schema': 'error' },
+          },
+        )
         .map(message => message.messageId),
     ).toStrictEqual(['object'])
     expect(
       new Linter()
         .verify(
-          'document.modelContext.executeTool({name: "inspect", description: "Inspect state", window, origin}); document.modelContext.waitForToolsUntil()',
+          'document.modelContext.executeTool(tool); window.toolManager.waitForToolsUntil()',
           {
             plugins: { webmcp: plugin },
             rules: {
-              'webmcp/valid-registered-tool': 'error',
+              'webmcp/no-unsupported-api': 'error',
               'webmcp/require-api-arguments': 'error',
             },
           },
         )
         .map(message => message.messageId),
-    ).toStrictEqual(['native', 'promise'])
+    ).toStrictEqual(['moved', 'promise'])
   })
 
   it.each(targets)(

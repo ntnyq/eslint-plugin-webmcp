@@ -4,22 +4,30 @@ Require the mandatory tool definition fields.
 
 Recommended: **error**. Strict: **error**. No automatic fix.
 
-Required fields are name, description and execute. Explicit undefined counts as absent. inputSchema is optional. Unknown or inherited properties are skipped.
+The default requires `name` and `execute`. If supplied, `naturalLanguageProperties` must contain `description`, `inputSchema` and `outputSchema`. Earlier targets require `name`, `description` and `execute` at the top level. Explicit `undefined` counts as absent. Unknown or inherited properties are skipped.
 
 Array literals and safely resolved const array aliases are checked for missing required fields too. Unknown array elements do not supply named dictionary members. Mutated, shared or escaped aliases remain unknown.
 
 ## Incorrect
 
 ```js
-document.modelContext.registerTool({ name: 'search' })
+window.toolManager.registerTool({
+  name: 'search',
+  execute: search,
+  naturalLanguageProperties: { description: 'Search products' },
+})
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool({
+window.toolManager.registerTool({
   name: 'search',
-  description: 'Search products',
+  naturalLanguageProperties: {
+    description: 'Search products',
+    inputSchema: {},
+    outputSchema: {},
+  },
   execute: search,
 })
 ```

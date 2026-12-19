@@ -3,17 +3,19 @@ import {
   ANALYSIS_MAX_DEPTH,
   API_OPTION_INDICES,
   LEGACY_METHODS,
+  PROFILES,
 } from '../../constants'
-import type { ApiCall, WebMcpSettings, WebMcpTarget } from '../../types'
-import { resolveSettings, supportsApiMethod } from '../settings'
+import type { ApiCall, WebMcpSettings } from '../../types'
+import { getMethodReceiver, resolveSettings } from '../settings'
 import {
   getConstInitializer,
   getKey,
+  getReceiverDeclaration,
   getVariable,
   isGlobal,
   unwrap,
 } from './bindings'
-import { readObject } from './static'
+import { getField, readObject, readValue, resolveExpression } from './static'
 
 /**
  * Identify WebMCP calls and cache static facts within a source file.
@@ -28,6 +30,14 @@ export class ApiAnalyzer {
    */
   public readonly source: TSESLint.SourceCode
   /**
+   * Attribute writes that preserve native method bindings during member analysis.
+   */
+  private readonly allowedWrites = new Set<string>()
+  /**
+   * Whether this analysis follows native handles returned by getTools.
+   */
+  private readonly supportsTool: boolean
+  /**
    * Memoized facts and skipped calls keyed by AST node.
    */
   private readonly calls = new WeakMap<
@@ -40,48 +50,196 @@ export class ApiAnalyzer {
    *
    * @param source ESLint source and scope information for the file.
    * @param settings Value of the ESLint webmcp setting.
+   * @param mode Member analysis tolerates known attribute writes.
    * @throws {Error} If the WebMCP settings are invalid.
    */
-  public constructor(source: TSESLint.SourceCode, settings: unknown) {
+  public constructor(
+    source: TSESLint.SourceCode,
+    settings: unknown,
+    mode: 'calls' | 'members' = 'calls',
+  ) {
     this.source = source
     this.settings = resolveSettings(settings)
+    const profile = PROFILES[this.settings.target]
+
+    this.supportsTool =
+      mode === 'members'
+        ? profile.readonlyToolProperties !== undefined
+        : profile.executeToolArgument === 'receiver'
+
+    if (mode === 'members') {
+      for (const event of [
+        ...profile.events,
+        ...(profile.toolManager?.events ?? []),
+      ]) {
+        this.allowedWrites.add(`on${event}`)
+      }
+
+      for (const property of profile.readonlyToolProperties ?? []) {
+        this.allowedWrites.add(property)
+      }
+    }
   }
 
   /**
-   * Resolve an expression to a global ModelContext receiver.
+   * Check for an awaited discovery call on the native document receiver.
+   *
+   * @param node Potential sequence of discovered tools.
+   * @param depth Number of receiver aliases already followed.
+   * @returns Whether the sequence comes from a bound getTools call.
+   */
+  private isToolList(node: TSESTree.Node, depth: number): boolean {
+    const list = resolveExpression(this.source, node)
+
+    if (list.type !== 'AwaitExpression') {
+      return false
+    }
+
+    const call = resolveExpression(this.source, list.argument)
+
+    if (call.type !== 'CallExpression') {
+      return false
+    }
+
+    const callee = unwrap(call.callee)
+
+    return (
+      callee.type === 'MemberExpression' &&
+      getKey(callee) === 'getTools' &&
+      this.getReceiver(callee.object, depth + 1) === 'document'
+    )
+  }
+
+  /**
+   * Follow a local receiver alias, destructured binding or iteration variable.
+   *
+   * @param expression Identifier at the use site.
+   * @param depth Number of receiver aliases already followed.
+   * @returns The resolved receiver, or undefined for an unsafe binding.
+   */
+  private getReceiverBinding(
+    expression: TSESTree.Identifier,
+    depth: number,
+  ): Exclude<ApiCall['receiver'], 'wrapper'> | undefined {
+    const profile = PROFILES[this.settings.target]
+
+    if (
+      profile.toolManager &&
+      isGlobal(this.source, expression, 'toolManager')
+    ) {
+      return 'manager'
+    }
+
+    const declaration = getReceiverDeclaration(
+      this.source,
+      expression,
+      this.supportsTool,
+      this.allowedWrites,
+    )
+
+    if (!declaration) {
+      return undefined
+    }
+
+    const { id, init } = declaration
+
+    if (id.type === 'Identifier' && init) {
+      return this.getReceiver(init, depth + 1)
+    }
+
+    if (id.type === 'Identifier' && this.supportsTool) {
+      const loop = declaration.parent.parent
+
+      return loop.type === 'ForOfStatement' &&
+        loop.left === declaration.parent &&
+        this.isToolList(loop.right, depth)
+        ? 'tool'
+        : undefined
+    }
+
+    if (
+      this.supportsTool &&
+      id.type === 'ArrayPattern' &&
+      init &&
+      id.elements.some(
+        element =>
+          element?.type === 'Identifier' && element.name === expression.name,
+      ) &&
+      this.isToolList(init, depth)
+    ) {
+      return 'tool'
+    }
+
+    if (
+      profile.toolManager &&
+      id.type === 'ObjectPattern' &&
+      init &&
+      (isGlobal(this.source, init, 'window') ||
+        isGlobal(this.source, init, 'globalThis')) &&
+      id.properties.some(
+        property =>
+          property.type === 'Property' &&
+          getKey(property) === 'toolManager' &&
+          property.value.type === 'Identifier' &&
+          property.value.name === expression.name,
+      )
+    ) {
+      return 'manager'
+    }
+
+    return undefined
+  }
+
+  /**
+   * Resolve an expression to a native WebMCP receiver.
    *
    * @param node Expression to inspect for a direct receiver or a safe alias.
    * @param depth Number of receiver aliases already followed.
-   * @returns The global owning ModelContext, or undefined if unresolved.
+   * @returns The receiver kind, or undefined if unresolved.
    */
   public getReceiver(
     node: TSESTree.Node,
     depth = 0,
-  ): 'document' | 'navigator' | undefined {
+  ): Exclude<ApiCall['receiver'], 'wrapper'> | undefined {
     if (depth > ANALYSIS_MAX_DEPTH) {
       return undefined
     }
 
     const expression = unwrap(node)
+    const profile = PROFILES[this.settings.target]
 
     if (expression.type === 'Identifier') {
-      const initializer = getConstInitializer(
-        this.source,
-        expression,
-        'receiver',
-      )
-
-      return initializer ? this.getReceiver(initializer, depth + 1) : undefined
+      return this.getReceiverBinding(expression, depth)
     }
 
-    if (
-      expression.type !== 'MemberExpression' ||
-      getKey(expression) !== 'modelContext'
-    ) {
+    if (expression.type !== 'MemberExpression') {
       return undefined
     }
 
     const owner = unwrap(expression.object)
+    const key = getKey(expression)
+
+    if (
+      profile.toolManager &&
+      key === 'toolManager' &&
+      (isGlobal(this.source, owner, 'window') ||
+        isGlobal(this.source, owner, 'globalThis'))
+    ) {
+      return 'manager'
+    }
+
+    if (
+      this.supportsTool &&
+      key &&
+      /^(?:0|[1-9]\d*)$/u.test(key) &&
+      this.isToolList(owner, depth)
+    ) {
+      return 'tool'
+    }
+
+    if (key !== 'modelContext') {
+      return undefined
+    }
 
     for (const name of ['document', 'navigator'] as const) {
       if (isGlobal(this.source, owner, name)) {
@@ -270,11 +428,29 @@ export class ApiAnalyzer {
         : -1)
     const toolNode = toolIndex >= 0 ? argument(toolIndex) : undefined
     const optionIndex = API_OPTION_INDICES[descriptor.method] ?? -1
+    const tool = readObject(this.source, toolNode)
+    const metadata = PROFILES[this.settings.target].toolManager
+      ? readObject(
+          this.source,
+          tool?.properties.get('naturalLanguageProperties')?.value,
+        )
+      : tool
     const result: ApiCall = {
       ...descriptor,
       node,
       toolNode,
-      tool: readObject(this.source, toolNode),
+      inputNode:
+        descriptor.method === 'execute'
+          ? argument(0)
+          : descriptor.method === 'executeTool'
+            ? argument(1)
+            : undefined,
+      expectedReceiver: getMethodReceiver(
+        this.settings.target,
+        descriptor.method,
+      ),
+      tool,
+      metadata,
       options:
         optionIndex >= 0
           ? readObject(this.source, argument(optionIndex))
@@ -297,15 +473,17 @@ const ANALYZERS = new WeakMap<TSESLint.SourceCode, Map<string, ApiAnalyzer>>()
  *
  * @param source ESLint source and scope information for the file.
  * @param settings Raw WebMCP settings for the current rule.
+ * @param mode Keep member-aware analysis separate from existing call rules.
  * @returns The analyzer for the resolved configuration.
  * @throws {Error} If the WebMCP settings are invalid.
  */
 export function getAnalyzer(
   source: TSESLint.SourceCode,
   settings: unknown,
+  mode: 'calls' | 'members' = 'calls',
 ): ApiAnalyzer {
   const resolved = resolveSettings(settings)
-  const key = JSON.stringify(resolved)
+  const key = JSON.stringify([mode, resolved])
   let analyzers = ANALYZERS.get(source)
 
   if (!analyzers) {
@@ -316,7 +494,7 @@ export function getAnalyzer(
   let analyzer = analyzers.get(key)
 
   if (!analyzer) {
-    analyzer = new ApiAnalyzer(source, resolved)
+    analyzer = new ApiAnalyzer(source, resolved, mode)
     analyzers.set(key, analyzer)
   }
 
@@ -332,9 +510,8 @@ export function getAnalyzer(
  */
 export function isDefinition(call: ApiCall): boolean {
   return (
-    call.bound &&
-    ((call.receiver === 'document' && call.method === 'registerTool') ||
-      call.receiver === 'wrapper')
+    (isCurrentCall(call) && call.method === 'registerTool') ||
+    call.receiver === 'wrapper'
   )
 }
 
@@ -350,35 +527,82 @@ export function getDefinitionProperty(
   call: ApiCall,
   name: string,
 ): TSESTree.Node | undefined {
-  return isDefinition(call) ? call.tool?.properties.get(name)?.value : undefined
+  const fields =
+    name === 'name' || name === 'execute' ? call.tool : call.metadata
+
+  return isDefinition(call) ? fields?.properties.get(name)?.value : undefined
 }
 
 /**
- * Check whether a bound document call uses a method supported by the target.
+ * Check whether a call retains the receiver required by the target.
  *
  * @param call Static facts about the candidate call.
- * @param target API snapshot used for linting.
- * @returns Whether the call is a supported document ModelContext call.
+ * @returns Whether the native method is supported on this receiver.
  */
-export function isCurrentCall(call: ApiCall, target: WebMcpTarget): boolean {
+export function isCurrentCall(call: ApiCall): boolean {
+  return call.bound && call.receiver === call.expectedReceiver
+}
+
+/**
+ * Check for a recognized native method, including historical entry points.
+ *
+ * @param call Static facts about the candidate call.
+ * @returns Whether the method can be checked for migration or binding errors.
+ */
+export function isNativeMethod(call: ApiCall): boolean {
+  if (call.receiver === 'tool') {
+    return call.method === 'execute'
+  }
+
   return (
-    call.receiver === 'document' &&
-    call.bound &&
-    supportsApiMethod(target, call.method)
+    call.expectedReceiver !== undefined ||
+    call.method === 'executeTool' ||
+    LEGACY_METHODS.includes(call.method)
   )
 }
 
 /**
- * Check whether a call refers to a supported or legacy native method.
+ * Check whether a native call definitely omits its cancellation signal.
  *
- * @param call Static facts about the candidate call.
- * @param target API snapshot used for linting.
- * @returns Whether the call refers to a recognized native ModelContext method.
+ * @param call Registration or execution call with analyzed options.
+ * @param analyzer Analyzer for resolving explicit undefined values.
+ * @returns Whether options are absent, empty or have an undefined signal.
  */
-export function isNativeMethod(call: ApiCall, target: WebMcpTarget): boolean {
+export function isSignalMissing(call: ApiCall, analyzer: ApiAnalyzer): boolean {
+  const index = API_OPTION_INDICES[call.method]
+
+  if (
+    index === undefined ||
+    call.node.arguments
+      .slice(0, index + 1)
+      .some(node => node.type === 'SpreadElement')
+  ) {
+    return false
+  }
+
+  const options = call.node.arguments[index]
+
+  if (!options) {
+    return true
+  }
+
+  const signal = getField(call.options, 'signal')
+
+  if (signal.kind === 'missing') {
+    return true
+  }
+
+  if (signal.kind === 'known') {
+    const value = readValue(analyzer.source, signal.node)
+
+    return value.kind === 'known' && value.value === undefined
+  }
+
+  // Web IDL converts null and undefined to empty dictionaries.
+  const value = readValue(analyzer.source, options)
+
   return (
-    call.receiver !== 'wrapper' &&
-    (supportsApiMethod(target, call.method) ||
-      LEGACY_METHODS.includes(call.method))
+    value.kind === 'known' &&
+    (value.value === null || value.value === undefined)
   )
 }

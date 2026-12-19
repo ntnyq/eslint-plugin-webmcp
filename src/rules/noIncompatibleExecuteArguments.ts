@@ -1,5 +1,10 @@
 import { PROFILES } from '../constants'
-import { createApiRule, readJsonObject, resolveExpression } from '../utils'
+import {
+  createApiRule,
+  isCurrentCall,
+  readJsonObject,
+  resolveExpression,
+} from '../utils'
 
 /**
  * Report statically known inputs incompatible with the target’s object or JSON
@@ -7,34 +12,22 @@ import { createApiRule, readJsonObject, resolveExpression } from '../utils'
  */
 export const noIncompatibleExecuteArguments = createApiRule({
   name: 'no-incompatible-execute-arguments',
-  description:
-    'Use the executeTool input representation required by the target.',
+  description: 'Use the execution input representation required by the target.',
   recommended: 'error',
   defaultOptions: [],
   messages: {
     object:
       '{{target}} expects an input object; do not pass JSON text or primitives.',
     serialization:
-      'The executeTool input contains a BigInt and cannot be JSON serialized.',
+      'The execution input contains a BigInt and cannot be JSON serialized.',
     serializedObject:
-      'The executeTool input must serialize to a JSON object or array. Check the return value of toJSON().',
+      'The execution input must serialize to a JSON object or array. Check the return value of toJSON().',
     text: '{{target}} expects JSON text; explicitly serialize the input object.',
   },
   check(call, analyzer, context) {
-    if (
-      call.receiver !== 'document' ||
-      !call.bound ||
-      call.method !== 'executeTool' ||
-      call.node.arguments.some(
-        (argument, index) => index <= 1 && argument.type === 'SpreadElement',
-      )
-    ) {
-      return
-    }
+    const node = call.inputNode
 
-    const [, node] = call.node.arguments
-
-    if (!node) {
+    if (!node || !isCurrentCall(call)) {
       return
     }
 

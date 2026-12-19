@@ -1,6 +1,6 @@
 # no-unbound-api-call
 
-Keep the native ModelContext receiver when calling its methods.
+Keep the native WebMCP receiver when calling its methods.
 
 Recommended: **error**. Strict: **error**. No automatic fix.
 
@@ -11,14 +11,14 @@ The rule checks `waitForToolsUntil()` for the late November and December targets
 ## Incorrect
 
 ```js
-const { waitForToolsUntil } = document.modelContext
+const { waitForToolsUntil } = window.toolManager
 waitForToolsUntil(pendingRegistration)
 ```
 
 ## Correct
 
 ```js
-document.modelContext.waitForToolsUntil(pendingRegistration)
+window.toolManager.waitForToolsUntil(pendingRegistration)
 ```
 
 Examples focus on this rule; other enabled rules can require additional tool fields.

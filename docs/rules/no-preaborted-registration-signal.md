@@ -9,13 +9,13 @@ Recognizes direct AbortSignal.abort() and safe local const aliases of its result
 ## Incorrect
 
 ```js
-document.modelContext.registerTool(tool, { signal: AbortSignal.abort() })
+window.toolManager.registerTool(tool, { signal: AbortSignal.abort() })
 ```
 
 ## Correct
 
 ```js
-document.modelContext.registerTool(tool, { signal: controller.signal })
+window.toolManager.registerTool(tool, { signal: controller.signal })
 ```
 
 Examples focus on this rule; other enabled rules can require additional tool fields.

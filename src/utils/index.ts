@@ -5,12 +5,14 @@ export {
   isCurrentCall,
   isDefinition,
   isNativeMethod,
+  isSignalMissing,
 } from './analysis/api'
 export {
   getConstInitializer,
   getKey,
   getVariable,
   isGlobal,
+  isWriteTarget,
   unwrap,
 } from './analysis/bindings'
 export { readJsonObject } from './analysis/json'
@@ -23,8 +25,8 @@ export {
   resolveExpression,
 } from './analysis/static'
 export { createFlatConfig } from './config'
-export { createApiRule, stringListOption } from './createRule'
+export { createApiRule, createRule, stringListOption } from './createRule'
 export { getOriginEntries, getOrigins, parseOrigin } from './origins'
 export { createSchemaRule, visitParameters } from './schema'
-export { resolveSettings, resolveTarget, supportsApiMethod } from './settings'
+export { resolveSettings, resolveTarget } from './settings'
 export { isValidToolName } from './toolName'

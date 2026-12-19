@@ -1,5 +1,6 @@
 import type { WebMcpTarget } from '../../src'
 
+// Targets that register and execute through document.modelContext.
 export const targets: {
   target: WebMcpTarget
   supportsDebugging: boolean
