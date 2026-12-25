@@ -4,6 +4,15 @@ import { ESLint } from 'eslint'
 import plugin, { createConfig } from 'eslint-plugin-webmcp'
 import type { WebMcpTarget } from 'eslint-plugin-webmcp'
 
+assert.deepEqual(
+  createConfig({ target: 'latest' }).settings,
+  plugin.configs.recommended.settings,
+)
+assert.deepEqual(
+  createConfig({ target: 'chrome-latest' }).settings,
+  createConfig({ target: 'chrome-2026-12-13' }).settings,
+)
+
 const tool =
   '{name: "search", description: "Search products", execute() { return "ok" }}'
 const definition =

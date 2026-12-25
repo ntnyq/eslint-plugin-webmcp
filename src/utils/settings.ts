@@ -1,10 +1,5 @@
-import { DEFAULT_TARGET, PROFILES } from '../constants'
-import type {
-  ApiCall,
-  WebMcpSettings,
-  WebMcpTarget,
-  WebMcpWrapper,
-} from '../types'
+import { DEFAULT_TARGET, PROFILES, TARGET_ALIASES } from '../constants'
+import type { ApiCall, WebMcpSnapshot, WebMcpWrapper } from '../types'
 
 /**
  * Resolve the receiver required for a method on a fixed API snapshot.
@@ -14,7 +9,7 @@ import type {
  * @returns The required receiver, or undefined for an unsupported method.
  */
 export function getMethodReceiver(
-  target: WebMcpTarget,
+  target: WebMcpSnapshot,
   method: string,
 ): ApiCall['expectedReceiver'] {
   const profile = PROFILES[target]
@@ -47,7 +42,7 @@ export function getMethodReceiver(
  * @param target Unvalidated target from the configuration.
  * @returns Whether the target names a supported snapshot.
  */
-function isTarget(target: unknown): target is WebMcpTarget {
+function isSnapshot(target: unknown): target is WebMcpSnapshot {
   return typeof target === 'string' && Object.hasOwn(PROFILES, target)
 }
 
@@ -58,17 +53,19 @@ function isTarget(target: unknown): target is WebMcpTarget {
  * @returns A supported API snapshot identifier.
  * @throws {Error} If the provided target is unsupported.
  */
-export function resolveTarget(target: unknown): WebMcpTarget {
-  if (target === undefined) {
-    return DEFAULT_TARGET
+export function resolveTarget(
+  target: unknown = DEFAULT_TARGET,
+): WebMcpSnapshot {
+  if (target === 'latest' || target === 'chrome-latest') {
+    return TARGET_ALIASES[target]
   }
 
-  if (isTarget(target)) {
+  if (isSnapshot(target)) {
     return target
   }
 
   throw new Error(
-    `webmcp: target must be one of ${Object.keys(PROFILES).join(', ')}.`,
+    `webmcp: target must be one of ${[...Object.keys(TARGET_ALIASES), ...Object.keys(PROFILES)].join(', ')}.`,
   )
 }
 
@@ -104,9 +101,12 @@ function isWrapper(wrapper: unknown): wrapper is WebMcpWrapper {
  * @returns The selected target and validated wrapper list.
  * @throws {Error} If the settings, target or wrappers are invalid.
  */
-export function resolveSettings(settings: unknown): Required<WebMcpSettings> {
+export function resolveSettings(settings: unknown): {
+  target: WebMcpSnapshot
+  wrappers: WebMcpWrapper[]
+} {
   if (settings === undefined) {
-    return { target: DEFAULT_TARGET, wrappers: [] }
+    return { target: resolveTarget(), wrappers: [] }
   }
 
   if (

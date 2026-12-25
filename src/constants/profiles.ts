@@ -1,9 +1,20 @@
-import type { WebMcpProfile, WebMcpTarget } from '../types'
+import type { WebMcpProfile, WebMcpSnapshot, WebMcpTarget } from '../types'
 
 /**
- * API snapshot selected when no target is configured.
+ * Snapshots selected by the aliases in this release.
  */
-export const DEFAULT_TARGET: WebMcpTarget = 'draft-2026-12-18'
+export const TARGET_ALIASES = {
+  latest: 'draft-2026-12-18',
+  'chrome-latest': 'chrome-2026-12-13',
+} as const satisfies Record<
+  Exclude<WebMcpTarget, WebMcpSnapshot>,
+  WebMcpSnapshot
+>
+
+/**
+ * Alias selected when no target is configured.
+ */
+export const DEFAULT_TARGET = 'latest'
 
 /**
  * Properties accepted in the original tool definition dictionary.
@@ -76,7 +87,7 @@ const JSON_OBJECT_PROFILE: WebMcpProfile = {
 /**
  * Capabilities of each supported upstream API snapshot.
  */
-export const PROFILES: Readonly<Record<WebMcpTarget, WebMcpProfile>> = {
+export const PROFILES: Readonly<Record<WebMcpSnapshot, WebMcpProfile>> = {
   'draft-2026-09-04': {
     executeInput: 'optional-object',
     executeToolArgument: 'registered-tool',

@@ -3,6 +3,7 @@ import { Linter } from 'eslint'
 import { describe, expect, it } from 'vitest'
 import plugin, { createConfig } from '../src'
 import type { WebMcpConfigOptions } from '../src'
+import { PROFILES } from '../src/constants'
 import { rules } from '../src/rules'
 
 const validTool =
@@ -112,12 +113,62 @@ describe('public plugin and config', () => {
     expect(messages).toStrictEqual([])
   })
 
+  it('uses latest for both presets and manual rules without settings', () => {
+    const config = createConfig({ target: 'latest' })
+    const code = 'navigator.modelContext.registerTool({})'
+    const linter = new Linter()
+
+    for (const preset of Object.values(plugin.configs)) {
+      expect(preset.settings).toStrictEqual(config.settings)
+    }
+
+    expect(
+      linter.verify(code, {
+        plugins: { webmcp: plugin },
+        rules: { 'webmcp/no-unsupported-api': 'error' },
+      }),
+    ).toStrictEqual(linter.verify(code, config))
+  })
+
+  it.each([
+    ['latest', 'draft-'],
+    ['chrome-latest', 'chrome-'],
+  ] as const)(
+    'resolves %s to the newest matching snapshot',
+    (target, prefix) => {
+      const snapshot = Object.keys(PROFILES)
+        .filter(name => name.startsWith(prefix))
+        .toSorted()
+        .at(-1)
+      const config = createConfig({ target })
+
+      expect(config.settings?.['webmcp']).toStrictEqual({ target: snapshot })
+
+      const linter = new Linter()
+      const code = 'navigator.modelContext.registerTool({})'
+      const manual: Linter.Config = {
+        plugins: { webmcp: plugin },
+        rules: { 'webmcp/no-unsupported-api': 'error' },
+      }
+      const messages = linter.verify(code, config)
+
+      expect(messages[0]?.messageId).toBe('legacy')
+      expect(messages[0]?.message).toContain(snapshot)
+      expect(
+        linter.verify(code, {
+          ...manual,
+          settings: { webmcp: { target } },
+        }),
+      ).toStrictEqual(messages)
+    },
+  )
+
   it('rejects unsupported target, preset and file options from JavaScript callers', () => {
     const sparseFiles: string[] = []
 
     sparseFiles.length = 1
     const badOptions: unknown[] = [
-      { target: 'latest' },
+      { target: 'unknown' },
       { target: 'toString' },
       { target: '__proto__' },
       { preset: 'all' },
@@ -140,7 +191,7 @@ describe('public plugin and config', () => {
     sparseWrappers.length = 1
 
     for (const settings of [
-      { target: 'latest' },
+      { target: 'unknown' },
       { target: 'toString' },
       { target: '__proto__' },
       { wrappers: [{ module: '@app/webmcp' }] },
@@ -170,9 +221,9 @@ describe('public plugin and config', () => {
     expect(config.settings?.['webmcp']).toStrictEqual({
       target: 'chrome-2026-09-01',
     })
-    expect(plugin.configs.recommended.settings?.['webmcp']).toStrictEqual({
-      target: 'draft-2026-12-18',
-    })
+    expect(plugin.configs.recommended.settings).toStrictEqual(
+      createConfig({ target: 'latest' }).settings,
+    )
     expect(
       new Linter().verify('document.modelContext.registerTool({})', config, {
         filename: 'other/file.js',

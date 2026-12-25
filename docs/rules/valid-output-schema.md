@@ -32,7 +32,7 @@ window.toolManager.registerTool({
 })
 ```
 
-Examples use the default `draft-2026-12-18` target. Other enabled rules can require additional tool fields.
+Examples use the default `latest` target. Other enabled rules can require additional tool fields.
 
 ## Configuration
 

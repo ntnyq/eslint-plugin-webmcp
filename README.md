@@ -4,7 +4,7 @@
 [![NPM VERSION](https://img.shields.io/npm/v/eslint-plugin-webmcp.svg)](https://www.npmjs.com/package/eslint-plugin-webmcp)
 [![LICENSE](https://img.shields.io/github/license/ntnyq/eslint-plugin-webmcp.svg)](https://github.com/ntnyq/eslint-plugin-webmcp/blob/main/LICENSE)
 
-Conservative ESLint rules for browser WebMCP tool definitions and consumers. Includes **30 rules**, `recommended` and `strict` Flat Config presets, and eleven fixed API targets.
+Conservative ESLint rules for browser WebMCP tool definitions and consumers. Includes **30 rules**, `recommended` and `strict` Flat Config presets, dated API snapshots and two target aliases.
 
 Requires ESLint 9 or 10 and Node.js `^22.13.0 || >=24.0.0`. ESM only. This initial implementation covers imperative JavaScript and TypeScript; it does not lint HTML or Vue templates.
 
@@ -45,21 +45,23 @@ export default [
 
 Install `@typescript-eslint/parser` separately. This checkout tests typescript-eslint 8.75 with the TypeScript 6 compatibility API and uses TypeScript 7 for type checking. The development aliases `typescript` → `@typescript/typescript6` and `@typescript/native` → `typescript` follow the [official side-by-side installation guidance](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0). Follow your parser's supported TypeScript range.
 
-## Fixed API targets
+## API targets
+
+Omit `target` or set it to `latest` to follow the newest WebMCP draft supported by the installed plugin. Use `chrome-latest` to follow the newest supported Chromium snapshot. Both aliases resolve locally and can change when you upgrade the plugin. To keep the same API contract across upgrades, choose a dated target. See [target aliases](docs/targets.md#target-aliases) for the current mappings.
 
 ```js
 import { createConfig } from 'eslint-plugin-webmcp'
 
 export default [
   createConfig({
-    target: 'chrome-2026-12-13',
+    target: 'chrome-latest',
     preset: 'strict',
     files: ['src/**/*.{js,ts,tsx}'],
   }),
 ]
 ```
 
-The default target is `draft-2026-12-18`. Registration and readiness use `window.toolManager`. Discover tools with `document.modelContext.getTools()` and call `execute()` on a returned handle.
+On `latest`, registration and readiness use `window.toolManager`. Discover tools with `document.modelContext.getTools()` and call `execute()` on a returned handle.
 
 ```js
 await window.toolManager.registerTool({
@@ -85,23 +87,23 @@ Omit `naturalLanguageProperties` for tools intended only for other documents. Wh
 
 To keep the previous default, use `createConfig({ target: 'draft-2026-12-10' })`. Projects migrating gradually can use separate targets for different file globs. See the [migration guide](docs/targets.md#draft-2026-12-18).
 
-| Target                       | Execution                        | Input              | `outputSchema`       | `waitForToolsUntil` checks |
-| ---------------------------- | -------------------------------- | ------------------ | -------------------- | -------------------------- |
-| `draft-2026-12-18` (default) | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
-| `draft-2026-12-10`           | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
-| `chrome-2026-12-13`          | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
-| `draft-2026-11-24`           | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
-| `chrome-2026-11-26`          | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
-| `draft-2026-11-02`           | `executeTool` with dictionary    | Optional object    | Optional             | —                          |
-| `chrome-2026-11-07`          | `executeTool` with native handle | Optional object    | Optional             | —                          |
-| `draft-2026-10-13`           | `executeTool` with dictionary    | Optional object    | Unsupported          | —                          |
-| `chrome-2026-10-14`          | `executeTool` with dictionary    | Optional object    | Unsupported          | —                          |
-| `draft-2026-09-04`           | `executeTool` with dictionary    | Optional object    | Unsupported          | —                          |
-| `chrome-2026-09-01`          | `executeTool` with dictionary    | Required JSON text | Unsupported          | —                          |
+| Target                        | Execution                        | Input              | `outputSchema`       | `waitForToolsUntil` checks |
+| ----------------------------- | -------------------------------- | ------------------ | -------------------- | -------------------------- |
+| `draft-2026-12-18` (`latest`) | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
+| `draft-2026-12-10`            | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
+| `chrome-2026-12-13`           | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
+| `draft-2026-11-24`            | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
+| `chrome-2026-11-26`           | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
+| `draft-2026-11-02`            | `executeTool` with dictionary    | Optional object    | Optional             | —                          |
+| `chrome-2026-11-07`           | `executeTool` with native handle | Optional object    | Optional             | —                          |
+| `draft-2026-10-13`            | `executeTool` with dictionary    | Optional object    | Unsupported          | —                          |
+| `chrome-2026-10-14`           | `executeTool` with dictionary    | Optional object    | Unsupported          | —                          |
+| `draft-2026-09-04`            | `executeTool` with dictionary    | Optional object    | Unsupported          | —                          |
+| `chrome-2026-09-01`           | `executeTool` with dictionary    | Required JSON text | Unsupported          | —                          |
 
 All snapshots use Promise-based registration, `options.signal` for unregistration and the `toolchange` event. Targets from October onward also support `annotations.debugging`, `toolactivated` and `toolcancel`. Optional object input defaults to `{}`. Chrome profiles are backed by fixed Chromium development commits; they do not claim that every Chrome release implements those snapshots. See [sources and snapshot details](docs/targets.md).
 
-Manual configurations can set `settings: { webmcp: { target: 'draft-2026-12-10' } }`. Unknown targets, presets, invalid file lists and malformed wrapper settings produce configuration errors. There is no floating `latest` or partially supported legacy target.
+Manual configurations accept the same targets, for example `settings: { webmcp: { target: 'chrome-latest' } }`. Unknown targets, presets, invalid file lists and malformed wrapper settings produce configuration errors.
 
 December targets check that `inputSchema`, `outputSchema` and the execution input serialize to a JSON object or array. The plugin inspects simple root `toJSON` returns without executing user code. See the [December migration notes](docs/targets.md#migrating-to-the-december-targets).
 

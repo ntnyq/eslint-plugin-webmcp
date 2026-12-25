@@ -11,6 +11,7 @@ export type {
   WebMcpPlugin,
   WebMcpPreset,
   WebMcpSettings,
+  WebMcpSnapshot,
   WebMcpTarget,
   WebMcpWrapper,
 } from './plugin'

@@ -5,7 +5,7 @@ import {
   LEGACY_METHODS,
   PROFILES,
 } from '../../constants'
-import type { ApiCall, WebMcpSettings } from '../../types'
+import type { ApiCall } from '../../types'
 import { getMethodReceiver, resolveSettings } from '../settings'
 import {
   getConstInitializer,
@@ -24,7 +24,7 @@ export class ApiAnalyzer {
   /**
    * Validated target and wrapper settings for this analyzer.
    */
-  public readonly settings: Required<WebMcpSettings>
+  public readonly settings: ReturnType<typeof resolveSettings>
   /**
    * ESLint source and scope information for the analyzed file.
    */

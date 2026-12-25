@@ -3,7 +3,7 @@ import type { ESLint, Linter } from 'eslint'
 /**
  * Identifiers for the fixed upstream API snapshots supported by the plugin.
  */
-export type WebMcpTarget =
+export type WebMcpSnapshot =
   | 'draft-2026-09-04'
   | 'chrome-2026-09-01'
   | 'draft-2026-10-13'
@@ -17,6 +17,11 @@ export type WebMcpTarget =
   | 'draft-2026-12-18'
 
 /**
+ * A pinned snapshot or an alias resolved by the installed plugin version.
+ */
+export type WebMcpTarget = WebMcpSnapshot | 'latest' | 'chrome-latest'
+
+/**
  * Built-in ESLint configuration presets.
  */
 export type WebMcpPreset = 'recommended' | 'strict'
@@ -26,7 +31,7 @@ export type WebMcpPreset = 'recommended' | 'strict'
  */
 export interface WebMcpConfigOptions {
   /**
-   * API snapshot to lint against. Defaults to the current draft profile.
+   * Snapshot or alias to lint against. Defaults to `latest`.
    */
   target?: WebMcpTarget
 
@@ -72,7 +77,7 @@ export interface WebMcpWrapper {
  */
 export interface WebMcpSettings {
   /**
-   * API snapshot to lint against. Defaults to the current draft profile.
+   * Snapshot or alias to lint against. Defaults to `latest`.
    */
   target?: WebMcpTarget
 

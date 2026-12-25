@@ -2,9 +2,20 @@
 
 The target is a static analysis contract, not browser feature detection. Diagnostics depend on the source, plugin version, rule options and `settings.webmcp`; they never query a browser or the network.
 
+## Target aliases
+
+Both presets, `createConfig()` and manually enabled rules default to `latest`. You can set either alias in `createConfig({ target })` or `settings.webmcp.target`.
+
+| Alias           | Snapshot in this release                  |
+| --------------- | ----------------------------------------- |
+| `latest`        | [`draft-2026-12-18`](#draft-2026-12-18)   |
+| `chrome-latest` | [`chrome-2026-12-13`](#chrome-2026-12-13) |
+
+The installed plugin resolves each alias locally. Generated config names and settings show the resolved date. Upgrading the plugin can advance either alias independently. Pin a dated target to keep the same API contract.
+
 ## draft-2026-12-18
 
-Both presets and manual rules default to the [December 18 community group draft](https://github.com/webmachinelearning/webmcp/blob/2821e35d9e03ddd9185f8eaf8bb76c76a316d9fc/index.bs). The snapshot includes the [ToolManager split](https://github.com/webmachinelearning/webmcp/pull/416) and [Tool.execute()](https://github.com/webmachinelearning/webmcp/pull/420). The Chrome targets remain pinned to their existing implementations.
+This snapshot follows the [December 18 community group draft](https://github.com/webmachinelearning/webmcp/blob/2821e35d9e03ddd9185f8eaf8bb76c76a316d9fc/index.bs). The snapshot includes the [ToolManager split](https://github.com/webmachinelearning/webmcp/pull/416) and [Tool.execute()](https://github.com/webmachinelearning/webmcp/pull/420). The Chrome targets remain pinned to their existing implementations.
 
 | Operation                     | `draft-2026-12-10`                                        | `draft-2026-12-18`                               |
 | ----------------------------- | --------------------------------------------------------- | ------------------------------------------------ |
