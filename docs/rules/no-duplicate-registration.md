@@ -4,7 +4,7 @@ Report repeated registrations of the same tool name in one block.
 
 Recommended: **—**. Strict: **warn**. No automatic fix.
 
-The rule compares direct `registerTool()` statements, including awaited calls, in one program, block or class static block. It reports the later call and gives the first call's line number. Names must be valid static strings and match exactly. The receiver is `window.toolManager` on the December 18 draft and `document.modelContext` on earlier targets.
+The rule compares direct `registerTool()` statements, including awaited calls, in one program, block or class static block. It reports the later call and gives the first call's line number. Names must be valid static strings and match exactly. The receiver is `window.toolManager` on the December 18 and 24 drafts and `document.modelContext` on earlier targets.
 
 A registration with a possible cancellation signal may end before the next call. The rule only records a name when the earlier call definitely omits the signal. It skips conditional expressions, optional calls, unknown names, unbound methods and definition wrappers. Each block has separate state. The rule checks repeated attempts without predicting whether a registration succeeds.
 

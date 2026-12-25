@@ -49,9 +49,9 @@ describe('public plugin and config', () => {
       manager.ontoolchange = refresh
       manager.registerTool({name: 'search', execute})
       manager.registerTool({name: 'search', execute})
-      const ctx = document.modelContext
-      ctx.ontoolchange = refresh
-      const [tool] = await ctx.getTools()
+      const source = new ToolSource(window)
+      source.onchange = refresh
+      const [tool] = source.tools
       tool.name = 'other'
       tool.execute(false)
     `

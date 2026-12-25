@@ -1,49 +1,111 @@
-import { LEGACY_METHODS } from '../constants'
-import { createApiRule, isNativeMethod } from '../utils'
+import { LEGACY_METHODS, PROFILES } from '../constants'
+import { createRule, getAnalyzer, globalName, isNativeMethod } from '../utils'
 
 /**
  * Report legacy entry points and methods called on the wrong receiver.
  */
-export const noUnsupportedApi = createApiRule({
+export const noUnsupportedApi = createRule({
   name: 'no-unsupported-api',
-  description: 'Report legacy WebMCP entry points and removed methods.',
-  recommended: 'error',
   defaultOptions: [],
-  messages: {
-    legacy:
-      '{{target}} does not support navigator.modelContext. Use the WebMCP entry point for this target.',
-    moved: 'Use {{replacement}} for {{target}}.',
-    removed:
-      '{{method}} is not supported by {{target}}. Registration lifetime is controlled by options.signal.',
+  meta: {
+    type: 'problem',
+    schema: [],
+    docs: {
+      description: 'Report legacy WebMCP entry points and removed methods.',
+      recommended: 'error',
+    },
+    messages: {
+      removedInterface: '{{name}} was removed in {{target}}.',
+      eventTarget:
+        '{{method}} is unavailable on this receiver in {{target}}. Observe change events on a ToolSource instance.',
+      legacy:
+        '{{target}} does not support navigator.modelContext. Use the WebMCP entry point for this target.',
+      moved: 'Use {{replacement}} for {{target}}.',
+      removed:
+        '{{method}} is not supported by {{target}}. Registration lifetime is controlled by options.signal.',
+    },
   },
-  check(call, analyzer, context) {
-    if (!isNativeMethod(call)) {
-      return
-    }
+  create(context) {
+    const analyzer = getAnalyzer(context.sourceCode, context.settings['webmcp'])
+    const { target } = analyzer.settings
+    const source = PROFILES[target].toolSourceEvents
 
-    if (call.receiver === 'navigator') {
-      context.report({
-        node: call.node.callee,
-        messageId: 'legacy',
-        data: { target: analyzer.settings.target },
-      })
-    } else if (LEGACY_METHODS.includes(call.method)) {
-      context.report({
-        node: call.node.callee,
-        messageId: 'removed',
-        data: { target: analyzer.settings.target, method: call.method },
-      })
-    } else if (call.receiver !== call.expectedReceiver) {
-      const replacement =
-        call.method === 'executeTool' || call.method === 'execute'
-          ? 'tool.execute(input, options) on a Tool returned by document.modelContext.getTools()'
-          : `${call.expectedReceiver === 'manager' ? 'window.toolManager' : 'document.modelContext'}.${call.method}()`
+    return {
+      NewExpression(node) {
+        if (!source) {
+          return
+        }
 
-      context.report({
-        node: call.node.callee,
-        messageId: 'moved',
-        data: { target: analyzer.settings.target, replacement },
-      })
+        const name = globalName(analyzer.source, node.callee)
+
+        if (
+          name === 'ToolActivatedEvent' ||
+          name === 'ToolCancelEvent' ||
+          name === 'ModelContext'
+        ) {
+          context.report({
+            node: node.callee,
+            messageId: 'removedInterface',
+            data: { name, target },
+          })
+        }
+      },
+      CallExpression(node) {
+        const call = analyzer.identify(node)
+
+        if (!call) {
+          return
+        }
+
+        if (
+          source &&
+          (call.receiver === 'manager' || call.receiver === 'document') &&
+          ['addEventListener', 'removeEventListener', 'dispatchEvent'].includes(
+            call.method,
+          )
+        ) {
+          context.report({
+            node: node.callee,
+            messageId: 'eventTarget',
+            data: { method: call.method, target },
+          })
+
+          return
+        }
+
+        if (!isNativeMethod(call)) {
+          return
+        }
+
+        if (call.receiver === 'navigator') {
+          context.report({
+            node: call.node.callee,
+            messageId: 'legacy',
+            data: { target },
+          })
+        } else if (LEGACY_METHODS.includes(call.method)) {
+          context.report({
+            node: call.node.callee,
+            messageId: 'removed',
+            data: { target, method: call.method },
+          })
+        } else if (call.receiver !== call.expectedReceiver) {
+          const replacement =
+            source && call.method === 'getTools'
+              ? 'a ToolSource instance and read its tools on change'
+              : call.method === 'executeTool' || call.method === 'execute'
+                ? source
+                  ? 'tool.execute(input, options) on a Tool from ToolSource.tools'
+                  : 'tool.execute(input, options) on a Tool returned by document.modelContext.getTools()'
+                : `${call.expectedReceiver === 'manager' ? 'window.toolManager' : 'document.modelContext'}.${call.method}()`
+
+          context.report({
+            node: call.node.callee,
+            messageId: 'moved',
+            data: { target, replacement },
+          })
+        }
+      },
     }
   },
 })

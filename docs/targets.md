@@ -8,10 +8,33 @@ Both presets, `createConfig()` and manually enabled rules default to `latest`. Y
 
 | Alias           | Snapshot in this release                  |
 | --------------- | ----------------------------------------- |
-| `latest`        | [`draft-2026-12-18`](#draft-2026-12-18)   |
+| `latest`        | [`draft-2026-12-24`](#draft-2026-12-24)   |
 | `chrome-latest` | [`chrome-2026-12-13`](#chrome-2026-12-13) |
 
 The installed plugin resolves each alias locally. Generated config names and settings show the resolved date. Upgrading the plugin can advance either alias independently. Pin a dated target to keep the same API contract.
+
+## draft-2026-12-24
+
+The [December 24 community group draft](https://github.com/webmachinelearning/webmcp/blob/33c77fa7c2a20c1fec95dfae0eb287041d5b7980/index.bs) replaces document-based discovery. Registration and readiness still use `window.toolManager`. Discover tools through `new ToolSource(window).tools` and listen for `change` on the source. Call `execute()` on a discovered tool. To retain `document.modelContext.getTools()`, pin `draft-2026-12-18`.
+
+- Read the current frozen `tools` array after each `change` event. The initial array is empty. Aborting the optional `signal` stops observation.
+- Replace `ontoolchange` with `source.onchange`. The draft removes `toolactivated` and `toolcancel`.
+- Rename `exposedTo` to `exposedToOrigins`. Use `composedUnderAncestorOrigins` to limit ancestor origins. Only this list accepts `['*']` as its entire value. Discovery still uses `fromOrigins`. All three lists default to empty.
+- Replace boolean annotations with [enum hints](rules/valid-annotations.md). Each defaults to `'unknown'`.
+- With `naturalLanguageProperties`, inputs serialize to JSON objects or arrays and results may be any JSON value. Without it, both use structured clone. See [analysis limits](analysis.md#json-serialization).
+
+```js
+const source = new ToolSource(iframe.contentWindow, {
+  fromOrigins: ['https://catalog.example'],
+  signal: controller.signal,
+})
+source.addEventListener('change', () => {
+  const tool = source.tools.find(item => item.name === 'catalog.search')
+  if (tool) enableSearch(tool)
+})
+```
+
+The `tool-composition` permissions policy, document lifetime, callback results and `ToolExecutionError` propagation are runtime concerns. The draft's [metadata length recommendations](https://webmachinelearning.github.io/webmcp/#mitigation-restrict-input-lengths) are advisory. To apply the tool and parameter description recommendations, configure [max-description-length](rules/max-description-length.md) with `{ tool: 750, parameter: 500 }`.
 
 ## draft-2026-12-18
 
@@ -207,4 +230,4 @@ This profile does not select or claim support for a specific stable Chrome versi
 - [Secure Contexts: potentially trustworthy origins](https://w3c.github.io/webappsec-secure-contexts/#is-origin-trustworthy): origin trust is environment-dependent; this release checks parseability, not a simplified HTTPS allowlist.
 - [ESLint plugin documentation](https://eslint.org/docs/latest/extend/plugins): Flat Config plugin and preset contracts.
 
-September sources were checked on 2026-09-07, October sources on 2026-10-14, November sources on 2026-11-07 and 2026-11-26, and December sources on 2026-12-13 and 2026-12-19. The package never fetches them while linting.
+September sources were checked on 2026-09-07, October sources on 2026-10-14, November sources on 2026-11-07 and 2026-11-26, and December sources on 2026-12-13, 2026-12-19 and 2026-12-25. The package never fetches them while linting.

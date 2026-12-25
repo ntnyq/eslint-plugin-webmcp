@@ -29,3 +29,47 @@ tester.run('no-unsupported-api', rules['no-unsupported-api'], {
     },
   ],
 })
+
+const legacyEvents = `
+  const Activated = window.ToolActivatedEvent
+  new Activated('toolactivated')
+  new globalThis['ToolCancelEvent']('toolcancel')
+  const manager = window.toolManager
+  manager.ontoolactivated = start
+  manager.addEventListener(name, start)
+  manager.removeEventListener('toolcancel', cancel)
+  manager.dispatchEvent(event)
+  document.modelContext.addEventListener('toolchange', refresh)
+`
+
+createRuleTester('draft-2026-12-18').run(
+  'no-unsupported-api',
+  rules['no-unsupported-api'],
+  {
+    valid: [legacyEvents],
+    invalid: [],
+  },
+)
+
+createRuleTester('draft-2026-12-24').run(
+  'no-unsupported-api',
+  rules['no-unsupported-api'],
+  {
+    valid: [
+      'function local(ToolActivatedEvent, window) { new ToolActivatedEvent(); new window.ToolCancelEvent() }',
+      'const source = new ToolSource(frame); source.addEventListener(name, refresh); source.dispatchEvent(event)',
+    ],
+    invalid: [
+      {
+        code: legacyEvents,
+        errors: [
+          { messageId: 'removedInterface' },
+          { messageId: 'removedInterface' },
+          ...Array.from({ length: 4 }, () => ({
+            messageId: 'eventTarget' as const,
+          })),
+        ],
+      },
+    ],
+  },
+)

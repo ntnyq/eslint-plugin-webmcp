@@ -10,7 +10,7 @@ Reports credentials, non-root paths, queries and fragments because the permissio
 
 ```js
 window.toolManager.registerTool(tool, {
-  exposedTo: ['https://agent.example/private?team=alpha'],
+  exposedToOrigins: ['https://agent.example/private?team=alpha'],
 })
 ```
 
@@ -18,7 +18,7 @@ window.toolManager.registerTool(tool, {
 
 ```js
 window.toolManager.registerTool(tool, {
-  exposedTo: ['https://agent.example'],
+  exposedToOrigins: ['https://agent.example'],
 })
 ```
 

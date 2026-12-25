@@ -12,6 +12,7 @@ export const requireApiArguments = createApiRule({
   defaultOptions: [],
   messages: {
     missing: '{{method}} requires a tool argument.',
+    source: 'ToolSource requires a source window.',
     promise: 'waitForToolsUntil requires a promise argument.',
     input: '{{target}} requires a JSON text input argument for executeTool.',
   },
@@ -29,7 +30,12 @@ export const requireApiArguments = createApiRule({
     ) {
       context.report({
         node: call.node,
-        messageId: call.method === 'waitForToolsUntil' ? 'promise' : 'missing',
+        messageId:
+          call.method === 'ToolSource'
+            ? 'source'
+            : call.method === 'waitForToolsUntil'
+              ? 'promise'
+              : 'missing',
         data: { method: call.method },
       })
     } else if (

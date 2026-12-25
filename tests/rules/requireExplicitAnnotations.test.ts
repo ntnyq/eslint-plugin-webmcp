@@ -100,3 +100,31 @@ for (const { target, supportsDebugging } of targets) {
     },
   )
 }
+
+const metadata =
+  "toolManager.registerTool({naturalLanguageProperties:{annotations:{effectHint:'none', audienceHint:undefined}}})"
+
+createRuleTester('draft-2026-12-24').run(
+  'require-explicit-annotations',
+  rules['require-explicit-annotations'],
+  {
+    valid: [
+      { code: metadata, options: [{ fields: ['effectHint', 'readOnlyHint'] }] },
+      "toolManager.registerTool({name:'internal',execute})",
+    ],
+    invalid: [
+      {
+        code: metadata,
+        errors: [
+          { messageId: 'missing', data: { name: 'outputTrustHint' } },
+          { messageId: 'missing', data: { name: 'audienceHint' } },
+        ],
+      },
+      {
+        code: metadata,
+        options: [{ fields: ['audienceHint'] }],
+        errors: [{ messageId: 'missing' }],
+      },
+    ],
+  },
+)

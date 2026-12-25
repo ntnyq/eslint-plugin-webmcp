@@ -4,19 +4,19 @@ Validate known origin lists and absolute URL strings.
 
 Recommended: **error**. Strict: **error**. No automatic fix.
 
-Checks exposedTo and fromOrigins. Known primitive lists except undefined and plain object literals with no possible iterator are invalid. Static array members must be parseable absolute URLs after Web IDL string conversion, so primitive entries such as `null`, `undefined`, booleans and numbers are also reported. Array holes are read as `undefined`. Object entries and other iterable objects are left unknown because their conversion can execute user code. Dynamic entries do not prevent checking known siblings. Trustworthiness is not checked, so localhost and loopback HTTP origins are not rejected.
+Checks `exposedToOrigins` and `composedUnderAncestorOrigins` on registration for `latest`. Discovery checks `fromOrigins` on `ToolSource`. Only `composedUnderAncestorOrigins` accepts the singleton `['*']`. Earlier targets use `exposedTo` and `fromOrigins`. Known primitive lists except undefined and plain object literals with no possible iterator are invalid. Static array members must be parseable absolute URLs after Web IDL string conversion, so primitive entries such as `null`, `undefined`, booleans and numbers are also reported. Array holes are read as `undefined`. Object entries and other iterable objects are left unknown because their conversion can execute user code. Dynamic entries do not prevent checking known siblings. Trustworthiness is not checked, so localhost and loopback HTTP origins are not rejected.
 
 ## Incorrect
 
 ```js
-window.toolManager.registerTool(tool, { exposedTo: ['*', '/agent'] })
+window.toolManager.registerTool(tool, { exposedToOrigins: ['*', '/agent'] })
 ```
 
 ## Correct
 
 ```js
 window.toolManager.registerTool(tool, {
-  exposedTo: ['https://agent.example', 'http://localhost:3000'],
+  exposedToOrigins: ['https://agent.example', 'http://localhost:3000'],
 })
 ```
 

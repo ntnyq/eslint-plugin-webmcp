@@ -1,5 +1,5 @@
 import { ESLintUtils } from '@typescript-eslint/utils'
-import type { TSESLint } from '@typescript-eslint/utils'
+import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
 import { RULE_DOCS_BASE_URL } from '../constants'
 import type { ApiRuleDefinition, RuleDocs } from '../types'
 import { getAnalyzer } from './analysis/api'
@@ -19,7 +19,7 @@ export const createRule = ESLintUtils.RuleCreator<RuleDocs>(
  * @template Options Rule option tuple.
  * @template MessageIds Diagnostic IDs available to the rule.
  * @param definition Rule metadata, defaults and call checker.
- * @returns An ESLint rule module with a CallExpression listener.
+ * @returns An ESLint rule module with call and constructor listeners.
  */
 export function createApiRule<
   Options extends readonly unknown[] | [],
@@ -53,15 +53,17 @@ export function createApiRule<
         definition.analysis,
       )
 
-      return {
-        CallExpression(node) {
-          const call = analyzer.identify(node)
+      const visit = (
+        node: TSESTree.CallExpression | TSESTree.NewExpression,
+      ) => {
+        const call = analyzer.identify(node)
 
-          if (call) {
-            definition.check(call, analyzer, context, options)
-          }
-        },
+        if (call) {
+          definition.check(call, analyzer, context, options)
+        }
       }
+
+      return { CallExpression: visit, NewExpression: visit }
     },
   })
 }

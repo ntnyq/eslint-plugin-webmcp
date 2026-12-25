@@ -114,7 +114,10 @@ export function readJsonObject(
   }
 
   if (
-    (usage === 'schema' || profile.requiresJsonObject) &&
+    // Structured clone accepts BigInt, but cannot copy an enumerable toJSON function.
+    (usage === 'schema' ||
+      (profile.requiresJsonObject &&
+        (!profile.supportsStructuredClone || original.kind === 'unknown'))) &&
     containsBigInt(result.value)
   ) {
     return { kind: 'invalid', messageId: 'serialization' }

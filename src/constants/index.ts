@@ -3,10 +3,11 @@ export {
   ANALYSIS_MAX_NODES,
   UNKNOWN_VALUE,
 } from './analysis'
-export { API_OPTION_INDICES, API_ORIGIN_OPTIONS } from './api'
+export { API_OPTION_INDICES, REGISTRATION_ORIGINS } from './api'
 export { DEFAULT_FILES, RULE_DOCS_BASE_URL } from './config'
 export {
   ANNOTATIONS,
+  ANNOTATION_VALUES,
   API_OPTIONS,
   DEFAULT_TARGET,
   LEGACY_METHODS,

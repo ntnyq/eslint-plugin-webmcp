@@ -4,7 +4,7 @@ Catch unrecognized tool definition properties.
 
 Recommended: **—**. Strict: **warn**. No automatic fix.
 
-For `draft-2026-12-18`, only `name`, `execute` and `naturalLanguageProperties` belong at the top level. Move `title`, `description`, `inputSchema`, `outputSchema` and `annotations` into the nested dictionary. Unknown fields at either level may be ignored. The `allowProperties` option applies to both levels.
+For `draft-2026-12-18` and `draft-2026-12-24`, only `name`, `execute` and `naturalLanguageProperties` belong at the top level. Move `title`, `description`, `inputSchema`, `outputSchema` and `annotations` into the nested dictionary. Unknown fields at either level may be ignored. The `allowProperties` option applies to both levels.
 
 Earlier targets use flat fields. September and October targets also report `outputSchema` as unknown.
 

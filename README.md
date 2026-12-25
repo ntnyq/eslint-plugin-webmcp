@@ -61,7 +61,7 @@ export default [
 ]
 ```
 
-On `latest`, registration and readiness use `window.toolManager`. Discover tools with `document.modelContext.getTools()` and call `execute()` on a returned handle.
+On `latest`, registration and readiness use `window.toolManager`. Discover tools with `new ToolSource(window).tools` and call `execute()` on a returned handle.
 
 ```js
 await window.toolManager.registerTool({
@@ -77,19 +77,23 @@ await window.toolManager.registerTool({
   execute: searchProducts,
 })
 
-const [tool] = await document.modelContext.getTools()
-if (tool?.name === 'catalog.search') {
-  await tool.execute({ query: 'keyboard' })
+const source = new ToolSource(window)
+source.onchange = async () => {
+  const tool = source.tools.find(item => item.name === 'catalog.search')
+  if (tool) {
+    await tool.execute({ query: 'keyboard' })
+  }
 }
 ```
 
 Omit `naturalLanguageProperties` for tools intended only for other documents. When present, the dictionary requires `description`, `inputSchema` and `outputSchema`. To require browser agent access in selected files, enable [require-natural-language-properties](docs/rules/require-natural-language-properties.md). Both presets leave this policy off.
 
-To keep the previous default, use `createConfig({ target: 'draft-2026-12-10' })`. Projects migrating gradually can use separate targets for different file globs. See the [migration guide](docs/targets.md#draft-2026-12-18).
+To keep the December 18 discovery API, use `createConfig({ target: 'draft-2026-12-18' })`. Projects migrating gradually can use separate targets for different file globs. See the [migration guide](docs/targets.md#draft-2026-12-24).
 
 | Target                        | Execution                        | Input              | `outputSchema`       | `waitForToolsUntil` checks |
 | ----------------------------- | -------------------------------- | ------------------ | -------------------- | -------------------------- |
-| `draft-2026-12-18` (`latest`) | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
+| `draft-2026-12-24` (`latest`) | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
+| `draft-2026-12-18`            | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
 | `draft-2026-12-10`            | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
 | `chrome-2026-12-13`           | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
 | `draft-2026-11-24`            | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
@@ -101,11 +105,11 @@ To keep the previous default, use `createConfig({ target: 'draft-2026-12-10' })`
 | `draft-2026-09-04`            | `executeTool` with dictionary    | Optional object    | Unsupported          | —                          |
 | `chrome-2026-09-01`           | `executeTool` with dictionary    | Required JSON text | Unsupported          | —                          |
 
-All snapshots use Promise-based registration, `options.signal` for unregistration and the `toolchange` event. Targets from October onward also support `annotations.debugging`, `toolactivated` and `toolcancel`. Optional object input defaults to `{}`. Chrome profiles are backed by fixed Chromium development commits; they do not claim that every Chrome release implements those snapshots. See [sources and snapshot details](docs/targets.md).
+All snapshots use Promise-based registration and `options.signal` for unregistration. The default uses the `change` event on `ToolSource`. October through December 18 targets also support `annotations.debugging`, `toolactivated` and `toolcancel`. Optional object input defaults to `{}`. Chrome profiles are backed by fixed Chromium development commits; they do not claim that every Chrome release implements those snapshots. See [sources and snapshot details](docs/targets.md).
 
 Manual configurations accept the same targets, for example `settings: { webmcp: { target: 'chrome-latest' } }`. Unknown targets, presets, invalid file lists and malformed wrapper settings produce configuration errors.
 
-December targets check that `inputSchema`, `outputSchema` and the execution input serialize to a JSON object or array. The plugin inspects simple root `toJSON` returns without executing user code. See the [December migration notes](docs/targets.md#migrating-to-the-december-targets).
+December targets check that `inputSchema` and `outputSchema` serialize to a JSON object or array. The December 24 draft uses structured clone for execution inputs and results when registration omits `naturalLanguageProperties`. The plugin inspects simple root `toJSON` returns without executing user code. See the [December migration notes](docs/targets.md#migrating-to-the-december-targets).
 
 ## Rules and presets
 
@@ -143,7 +147,7 @@ export default [
       ],
       'webmcp/require-explicit-annotations': [
         'warn',
-        { fields: ['readOnlyHint', 'consequentialHint'] },
+        { fields: ['effectHint', 'outputTrustHint', 'audienceHint'] },
       ],
     },
   },
@@ -180,7 +184,7 @@ Only named imports are recognized. The selected target determines the definition
 
 ## Analysis boundaries
 
-The analyzer recognizes `window.toolManager`, `globalThis.toolManager` and the global `toolManager` on the default target. It checks `execute()` only on handles traced to an awaited native discovery call. Direct `document`, `window.document` and `globalThis.document` receivers, static computed keys, optional chaining, TypeScript wrappers, and limited const aliases are supported. Local bindings that shadow platform globals are excluded. Unknown spreads and computed keys invalidate preceding fields; later explicit fields remain analyzable. Getters, setters and `__proto__` providers cause the object to be skipped.
+The analyzer recognizes `window.toolManager`, `globalThis.toolManager` and the global `toolManager` on the default target. It checks `execute()` on handles traced to `ToolSource.tools` on this target. Direct `document`, `window.document` and `globalThis.document` receivers, static computed keys, optional chaining, TypeScript wrappers, and limited const aliases are supported. Local bindings that shadow platform globals are excluded. Unknown spreads and computed keys invalidate preceding fields; later explicit fields remain analyzable. Getters, setters and `__proto__` providers cause the object to be skipped.
 
 Object aliases must have a single read in the same execution scope and no writes, exports or escapes. Shared definitions and cross-function objects are intentionally skipped. This favors useful, predictable diagnostics over speculative data flow. See [analysis details](docs/analysis.md) and the [remaining design roadmap](docs/roadmap.md).
 

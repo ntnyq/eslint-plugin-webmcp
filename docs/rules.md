@@ -15,7 +15,7 @@
 | [no-incompatible-execute-arguments](rules/no-incompatible-execute-arguments.md)     | error       | error  | Use the execution input representation required by the target.              |
 | [prefer-parameter-descriptions](rules/prefer-parameter-descriptions.md)             | —           | warn   | Describe statically known input parameters.                                 |
 | [no-unknown-tool-properties](rules/no-unknown-tool-properties.md)                   | —           | warn   | Catch unrecognized tool definition properties.                              |
-| [valid-annotations](rules/valid-annotations.md)                                     | —           | warn   | Use supported hint names and explicit boolean values.                       |
+| [valid-annotations](rules/valid-annotations.md)                                     | —           | warn   | Use supported annotation names and values.                                  |
 | [require-api-arguments](rules/require-api-arguments.md)                             | error       | error  | Require mandatory WebMCP call arguments.                                    |
 | [no-unknown-api-options](rules/no-unknown-api-options.md)                           | —           | warn   | Catch unrecognized or misplaced API options.                                |
 | [valid-abort-signal](rules/valid-abort-signal.md)                                   | error       | error  | Reject values that are definitely not AbortSignals.                         |

@@ -169,20 +169,20 @@ describe('profile integration', () => {
     },
   )
 
-  it('uses the December 18 draft for both presets and manual configurations', () => {
+  it('uses the December 24 draft for both presets and manual configurations', () => {
     for (const config of [
       plugin.configs.recommended,
       plugin.configs.strict,
       createConfig(),
     ]) {
       expect(config.settings?.['webmcp']).toStrictEqual({
-        target: 'draft-2026-12-18',
+        target: 'draft-2026-12-24',
       })
     }
 
     expect(
       new Linter().verify(
-        'window.toolManager.addEventListener("toolactivated", refresh)',
+        'new ToolSource(window).addEventListener("change", refresh)',
         {
           plugins: { webmcp: plugin },
           rules: { 'webmcp/no-unknown-model-context-events': 'error' },

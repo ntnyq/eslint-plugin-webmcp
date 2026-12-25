@@ -16,7 +16,7 @@ export function getMethodReceiver(
 
   switch (method) {
     case 'getTools':
-      return 'document'
+      return profile.toolSourceEvents ? undefined : 'document'
     case 'registerTool':
     case 'waitForToolsUntil':
       if (

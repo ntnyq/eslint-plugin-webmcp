@@ -19,7 +19,9 @@ export const noUnknownModelContextEvents = createApiRule({
   },
   check(call, analyzer, context, [options]) {
     if (
-      (call.receiver !== 'document' && call.receiver !== 'manager') ||
+      (call.receiver !== 'document' &&
+        call.receiver !== 'manager' &&
+        call.receiver !== 'source') ||
       !call.bound ||
       !['addEventListener', 'removeEventListener'].includes(call.method)
     ) {
@@ -27,8 +29,18 @@ export const noUnknownModelContextEvents = createApiRule({
     }
 
     const profile = PROFILES[analyzer.settings.target]
+
+    // no-unsupported-api owns calls on receivers that lost EventTarget.
+    if (profile.toolSourceEvents && call.receiver !== 'source') {
+      return
+    }
+
     const events =
-      call.receiver === 'manager' ? profile.toolManager?.events : profile.events
+      call.receiver === 'source'
+        ? profile.toolSourceEvents
+        : call.receiver === 'manager'
+          ? profile.toolManager?.events
+          : profile.events
     const [node] = call.node.arguments
     const event = readString(analyzer.source, node)
 

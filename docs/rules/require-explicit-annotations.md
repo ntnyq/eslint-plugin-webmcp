@@ -4,7 +4,7 @@ Require explicit evaluation of configured tool hints.
 
 Recommended: **—**. Strict: **—**. No automatic fix.
 
-Optional policy to explicitly evaluate selected fields, default readOnlyHint and consequentialHint. Missing or undefined hints are reported; unknown spreads/dynamic hints are skipped. fields accepts readOnlyHint, untrustedContentHint, consequentialHint and debugging. Fields unsupported by the selected target are skipped: debugging is required on targets from October onward when explicitly configured. It never chooses true or false for the author.
+The default policy requires all three enum hints on the December 24 draft and `readOnlyHint` and `consequentialHint` on historical targets. The `fields` option accepts all [supported hints](valid-annotations.md), including `debugging`. Unsupported fields, unresolved spreads and dynamic values are skipped. Missing and undefined values are reported.
 
 On the default target, this policy applies only inside a supplied `naturalLanguageProperties` dictionary.
 
@@ -21,7 +21,11 @@ window.toolManager.registerTool({
 ```js
 window.toolManager.registerTool({
   naturalLanguageProperties: {
-    annotations: { readOnlyHint: true, consequentialHint: false },
+    annotations: {
+      effectHint: 'none',
+      outputTrustHint: 'trusted',
+      audienceHint: 'user',
+    },
   },
 })
 ```
@@ -36,7 +40,10 @@ Examples focus on this rule; other enabled rules can require additional tool fie
   {
     "fields": [
       "readOnlyHint",
-      "consequentialHint"
+      "consequentialHint",
+      "effectHint",
+      "outputTrustHint",
+      "audienceHint"
     ]
   }
 ]

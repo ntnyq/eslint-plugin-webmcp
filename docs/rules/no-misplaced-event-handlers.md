@@ -4,7 +4,7 @@ Assign WebMCP event handlers to the receiver that declares them.
 
 Recommended: **—**. Strict: **warn**. No automatic fix.
 
-The rule checks writes to known handler properties on `document.modelContext`, supported `window.toolManager` receivers and the globals `window`, `globalThis` and `document`. It skips reads, dynamic keys, unrelated objects and events absent from the target.
+The rule checks writes to known handler properties on `document.modelContext`, supported `window.toolManager` receivers and the globals `window`, `globalThis` and `document`. On `latest`, use `onchange` on a `ToolSource` instance. The rule reports removed handlers from the following earlier targets.
 
 | Handler                           | September targets       | October through December 13 | December 18 draft       |
 | --------------------------------- | ----------------------- | --------------------------- | ----------------------- |
@@ -24,9 +24,8 @@ window.toolManager.ontoolchange = refresh
 ## Correct
 
 ```js
-window.toolManager.ontoolactivated = onStart
-window.toolManager.ontoolcancel = onCancel
-document.modelContext.ontoolchange = refresh
+const source = new ToolSource(window)
+source.onchange = refresh
 ```
 
 ## Configuration

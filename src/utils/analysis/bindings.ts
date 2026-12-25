@@ -348,6 +348,7 @@ export function getConstInitializer(
  * @param node Identifier at the receiver use site.
  * @param allowGuard Whether the profile supports guarded handle references.
  * @param allowedWrites Attribute writes allowed by the current analysis.
+ * @param allowCapture Whether to allow a source referenced in a callback.
  * @returns The local const declarator when its references preserve ownership.
  */
 export function getReceiverDeclaration(
@@ -355,6 +356,7 @@ export function getReceiverDeclaration(
   node: TSESTree.Identifier,
   allowGuard: boolean,
   allowedWrites: ReadonlySet<string>,
+  allowCapture = false,
 ): TSESTree.VariableDeclarator | undefined {
   const variable = getVariable(source, node)
   const definition = variable?.defs[0]
@@ -366,11 +368,81 @@ export function getReceiverDeclaration(
     definition.parent.kind !== 'const' ||
     definition.parent.parent.type === 'ExportNamedDeclaration' ||
     definition.node.range[1] > node.range[0] ||
-    getExecutionOwner(definition.node) !== getExecutionOwner(node) ||
+    (!allowCapture &&
+      getExecutionOwner(definition.node) !== getExecutionOwner(node)) ||
     !hasSafeReceiverReferences(source, variable, allowGuard, allowedWrites)
   ) {
     return undefined
   }
 
   return definition.node
+}
+
+/**
+ * Resolve an interface exposed on the global object through local constants.
+ * @param source Scope information for the file.
+ * @param node Candidate callee.
+ * @param depth Number of aliases visited.
+ * @returns Unshadowed global name when statically known.
+ */
+export function globalName(
+  source: TSESLint.SourceCode,
+  node: TSESTree.Node,
+  depth = 0,
+): string | undefined {
+  const value = unwrap(node)
+
+  if (value.type === 'Identifier') {
+    if (isGlobal(source, value, value.name)) {
+      return value.name
+    }
+
+    const init = getConstInitializer(source, value, 'method')
+
+    if (init && depth < ANALYSIS_MAX_DEPTH) {
+      return globalName(source, init, depth + 1)
+    }
+
+    const variable = getVariable(source, value)
+    const definition = variable?.defs[0]
+
+    if (
+      variable?.defs.length !== 1 ||
+      definition?.type !== 'Variable' ||
+      definition.parent.kind !== 'const' ||
+      definition.node.range[1] > value.range[0] ||
+      variable.references.some(ref => ref.isWrite() && !ref.init)
+    ) {
+      return undefined
+    }
+
+    const declaration = definition.node
+
+    if (
+      declaration.id.type === 'ObjectPattern' &&
+      declaration.init &&
+      (isGlobal(source, declaration.init, 'window') ||
+        isGlobal(source, declaration.init, 'globalThis'))
+    ) {
+      for (const property of declaration.id.properties) {
+        if (
+          property.type === 'Property' &&
+          property.value.type === 'Identifier' &&
+          property.value.name === value.name
+        ) {
+          return getKey(property)
+        }
+      }
+    }
+  }
+
+  if (
+    value.type === 'MemberExpression' &&
+    (isGlobal(source, value.object, 'window') ||
+      isGlobal(source, value.object, 'globalThis'))
+  ) {
+    return getKey(value)
+  }
+
+  return undefined
 }

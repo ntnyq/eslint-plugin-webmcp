@@ -4,7 +4,7 @@ Check platform schema boundaries and optionally JSON Schema 2020-12 syntax.
 
 Recommended: **error**. Strict: **error**. No automatic fix.
 
-The default checks `naturalLanguageProperties.outputSchema`. The field is optional at the top level on November through December 13 targets. On September and October targets, `no-unknown-tool-properties` reports the unsupported field.
+The December 18 and 24 drafts check `naturalLanguageProperties.outputSchema`. The field is optional at the top level on November through December 13 targets. On September and October targets, `no-unknown-tool-properties` reports the unsupported field.
 
 This rule shares the conservative validator used by `valid-input-schema`. Platform mode rejects fully known primitives/null and BigInt serialization failures. Arrays count as objects at the platform boundary. Unknown values, dynamic subtrees, cycles, accessors and dynamic serializers are skipped. Opt-in JSON Schema mode validates the JSON representation against the 2020-12 meta-schema; other declared dialects are skipped, and remote references are never fetched.
 

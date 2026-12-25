@@ -1,5 +1,6 @@
 import {
   ANNOTATIONS,
+  ANNOTATION_VALUES,
   DEFAULT_EXPLICIT_ANNOTATION_FIELDS,
   PROFILES,
 } from '../constants'
@@ -18,14 +19,24 @@ export const requireExplicitAnnotations = createApiRule({
   name: 'require-explicit-annotations',
   description: 'Require explicit evaluation of configured tool hints.',
   type: 'suggestion',
-  defaultOptions: [{ fields: [...DEFAULT_EXPLICIT_ANNOTATION_FIELDS] }],
+  defaultOptions: [
+    {
+      fields: [
+        ...DEFAULT_EXPLICIT_ANNOTATION_FIELDS,
+        ...Object.keys(ANNOTATION_VALUES),
+      ],
+    },
+  ],
   schema: [
     {
       type: 'object',
       properties: {
         fields: {
           type: 'array',
-          items: { type: 'string', enum: ANNOTATIONS },
+          items: {
+            type: 'string',
+            enum: [...ANNOTATIONS, ...Object.keys(ANNOTATION_VALUES)],
+          },
           minItems: 1,
           uniqueItems: true,
         },

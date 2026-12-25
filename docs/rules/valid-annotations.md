@@ -1,16 +1,24 @@
 # valid-annotations
 
-Use supported hint names and explicit boolean values.
+Use hint names and values supported by the selected target.
 
 Recommended: **—**. Strict: **warn**. No automatic fix.
 
-All targets recognize readOnlyHint, untrustedContentHint and consequentialHint. Targets from October onward also recognize debugging; September targets report it as unknown. Statically known values other than boolean/undefined produce authoring warnings; strings such as false are truthy. Unknown hints may be ignored rather than throwing. Annotations cannot prove safety or callback side effects.
+The December 24 draft accepts three case-sensitive enum hints. Omitted or undefined hints default to `'unknown'`. Dynamic values and objects requiring user-defined coercion are skipped.
+
+| Hint              | Values                                         |
+| ----------------- | ---------------------------------------------- |
+| `effectHint`      | `unknown`, `none`, `modifies`, `consequential` |
+| `outputTrustHint` | `unknown`, `trusted`, `untrusted`              |
+| `audienceHint`    | `unknown`, `user`, `developer`                 |
+
+Historical targets check explicit booleans for `readOnlyHint`, `untrustedContentHint` and `consequentialHint`. October through December 18 targets also support `debugging`.
 
 ## Incorrect
 
 ```js
 window.toolManager.registerTool({
-  naturalLanguageProperties: { annotations: { readOnlyHint: 'false' } },
+  naturalLanguageProperties: { annotations: { effectHint: 'invalid' } },
 })
 ```
 
@@ -18,7 +26,7 @@ window.toolManager.registerTool({
 
 ```js
 window.toolManager.registerTool({
-  naturalLanguageProperties: { annotations: { readOnlyHint: false } },
+  naturalLanguageProperties: { annotations: { effectHint: 'modifies' } },
 })
 ```
 

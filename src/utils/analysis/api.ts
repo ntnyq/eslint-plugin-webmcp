@@ -12,6 +12,7 @@ import {
   getKey,
   getReceiverDeclaration,
   getVariable,
+  globalName,
   isGlobal,
   unwrap,
 } from './bindings'
@@ -34,16 +35,13 @@ export class ApiAnalyzer {
    */
   private readonly allowedWrites = new Set<string>()
   /**
-   * Whether this analysis follows native handles returned by getTools.
+   * Whether this analysis follows native tool handles.
    */
   private readonly supportsTool: boolean
   /**
    * Memoized facts and skipped calls keyed by AST node.
    */
-  private readonly calls = new WeakMap<
-    TSESTree.CallExpression,
-    ApiCall | null
-  >()
+  private readonly calls = new WeakMap<ApiCall['node'], ApiCall | null>()
 
   /**
    * Initialize an analyzer for a source file and WebMCP configuration.
@@ -67,6 +65,18 @@ export class ApiAnalyzer {
         ? profile.readonlyToolProperties !== undefined
         : profile.executeToolArgument === 'receiver'
 
+    if (profile.toolSourceEvents) {
+      this.allowedWrites.add('onchange')
+
+      for (const key of ['ontoolchange', 'ontoolactivated', 'ontoolcancel']) {
+        this.allowedWrites.add(key)
+      }
+
+      if (mode === 'members') {
+        this.allowedWrites.add('tools')
+      }
+    }
+
     if (mode === 'members') {
       for (const event of [
         ...profile.events,
@@ -82,13 +92,139 @@ export class ApiAnalyzer {
   }
 
   /**
-   * Check for an awaited discovery call on the native document receiver.
+   * Recognize a native ToolSource constructor, including local const aliases.
+   *
+   * @param node Constructor invocation to inspect.
+   * @returns Whether the constructor is the unshadowed platform API.
+   */
+  private isToolSource(node: TSESTree.NewExpression): boolean {
+    if (!PROFILES[this.settings.target].toolSourceEvents) {
+      return false
+    }
+
+    return globalName(this.source, node.callee) === 'ToolSource'
+  }
+
+  /**
+   * Trace a safe source reference back to its construction.
+   * @param node Candidate source expression.
+   * @param depth Number of aliases already visited.
+   * @returns Constructor site shared by references to the same source.
+   */
+  public sourceOrigin(
+    node: TSESTree.Node,
+    depth = 0,
+  ): TSESTree.NewExpression | undefined {
+    if (
+      depth > ANALYSIS_MAX_DEPTH ||
+      !PROFILES[this.settings.target].toolSourceEvents
+    ) {
+      return undefined
+    }
+
+    const value = unwrap(node)
+
+    if (value.type === 'NewExpression' && this.isToolSource(value)) {
+      return value
+    }
+
+    if (value.type === 'Identifier') {
+      const decl = getReceiverDeclaration(
+        this.source,
+        value,
+        true,
+        this.allowedWrites,
+        true,
+      )
+
+      if (decl?.id.type === 'Identifier' && decl.init) {
+        return this.sourceOrigin(decl.init, depth + 1)
+      }
+    }
+
+    return undefined
+  }
+
+  /**
+   * Trace a frozen list through const aliases and destructuring.
+   * @param node Candidate list expression.
+   * @param depth Number of aliases already visited.
+   * @returns Source construction and the expression capturing the list.
+   */
+  public toolList(
+    node: TSESTree.Node,
+    depth = 0,
+  ): { origin: TSESTree.NewExpression; capture: TSESTree.Node } | undefined {
+    if (
+      depth > ANALYSIS_MAX_DEPTH ||
+      !PROFILES[this.settings.target].toolSourceEvents
+    ) {
+      return undefined
+    }
+
+    const value = unwrap(node)
+
+    if (value.type === 'MemberExpression' && getKey(value) === 'tools') {
+      const origin = this.sourceOrigin(value.object)
+
+      if (origin) {
+        return { origin, capture: value }
+      }
+    }
+
+    if (value.type === 'Identifier') {
+      const variable = getVariable(this.source, value)
+      const def = variable?.defs[0]
+
+      if (
+        variable?.defs.length !== 1 ||
+        def?.type !== 'Variable' ||
+        def.parent.kind !== 'const' ||
+        !def.node.init ||
+        def.node.range[1] > value.range[0] ||
+        variable.references.some(ref => ref.isWrite() && !ref.init)
+      ) {
+        return undefined
+      }
+
+      const { id, init } = def.node
+
+      if (id.type === 'Identifier') {
+        return this.toolList(init, depth + 1)
+      }
+
+      if (
+        id.type === 'ObjectPattern' &&
+        id.properties.some(
+          prop =>
+            prop.type === 'Property' &&
+            getKey(prop) === 'tools' &&
+            prop.value === def.name,
+        )
+      ) {
+        const origin = this.sourceOrigin(init)
+
+        if (origin) {
+          return { origin, capture: init }
+        }
+      }
+    }
+
+    return undefined
+  }
+
+  /**
+   * Check for the discovery expression supported by the selected target.
    *
    * @param node Potential sequence of discovered tools.
    * @param depth Number of receiver aliases already followed.
-   * @returns Whether the sequence comes from a bound getTools call.
+   * @returns Whether the sequence comes from native discovery.
    */
   private isToolList(node: TSESTree.Node, depth: number): boolean {
+    if (PROFILES[this.settings.target].toolSourceEvents) {
+      return !!this.toolList(node)
+    }
+
     const list = resolveExpression(this.source, node)
 
     if (list.type !== 'AwaitExpression') {
@@ -138,7 +274,8 @@ export class ApiAnalyzer {
     )
 
     if (!declaration) {
-      return undefined
+      // A change callback can close over its source.
+      return this.sourceOrigin(expression, depth) ? 'source' : undefined
     }
 
     const { id, init } = declaration
@@ -210,6 +347,22 @@ export class ApiAnalyzer {
 
     if (expression.type === 'Identifier') {
       return this.getReceiverBinding(expression, depth)
+    }
+
+    if (expression.type === 'NewExpression' && this.isToolSource(expression)) {
+      return 'source'
+    }
+
+    if (profile.toolSourceEvents && expression.type === 'CallExpression') {
+      const callee = unwrap(expression.callee)
+
+      if (
+        callee.type === 'MemberExpression' &&
+        ['find', 'at', 'findLast'].includes(getKey(callee) ?? '') &&
+        this.isToolList(callee.object, depth)
+      ) {
+        return 'tool'
+      }
     }
 
     if (expression.type !== 'MemberExpression') {
@@ -392,15 +545,23 @@ export class ApiAnalyzer {
    * @returns The cached or newly collected facts, or undefined for unrecognized
    *   calls.
    */
-  public identify(node: TSESTree.CallExpression): ApiCall | undefined {
+  public identify(node: ApiCall['node']): ApiCall | undefined {
     const cached = this.calls.get(node)
 
     if (cached !== undefined) {
       return cached ?? undefined
     }
 
-    const method = this.getMethod(node.callee)
-    const wrapperIndex = method ? undefined : this.getWrapper(node)
+    const method =
+      node.type === 'CallExpression'
+        ? this.getMethod(node.callee)
+        : this.isToolSource(node)
+          ? { method: 'ToolSource', receiver: 'source' as const, bound: true }
+          : undefined
+    const wrapperIndex =
+      !method && node.type === 'CallExpression'
+        ? this.getWrapper(node)
+        : undefined
 
     if (!method && wrapperIndex === undefined) {
       this.calls.set(node, null)
@@ -445,10 +606,10 @@ export class ApiAnalyzer {
           : descriptor.method === 'executeTool'
             ? argument(1)
             : undefined,
-      expectedReceiver: getMethodReceiver(
-        this.settings.target,
-        descriptor.method,
-      ),
+      expectedReceiver:
+        node.type === 'NewExpression'
+          ? 'source'
+          : getMethodReceiver(this.settings.target, descriptor.method),
       tool,
       metadata,
       options:
@@ -556,6 +717,7 @@ export function isNativeMethod(call: ApiCall): boolean {
 
   return (
     call.expectedReceiver !== undefined ||
+    call.method === 'getTools' ||
     call.method === 'executeTool' ||
     LEGACY_METHODS.includes(call.method)
   )

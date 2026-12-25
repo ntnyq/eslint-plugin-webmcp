@@ -13,10 +13,20 @@ export interface WebMcpProfile {
   executeToolArgument: 'registered-tool' | 'native-tool' | 'receiver'
 
   /**
-   * Read-only attributes returned by getTools on native Tool targets.
+   * Read-only attributes on discovered handles on native Tool targets.
    * Dictionary targets omit this list.
    */
   readonlyToolProperties?: readonly string[]
+
+  /**
+   * Event names on ToolSource when it replaces ModelContext discovery.
+   */
+  toolSourceEvents?: readonly string[]
+
+  /**
+   * Accepted enum strings by hint name. Older targets use booleans.
+   */
+  annotationValues?: Readonly<Record<string, readonly string[]>>
 
   /**
    * Registration capabilities for targets that expose window.toolManager.
@@ -52,6 +62,11 @@ export interface WebMcpProfile {
    * Whether the target exposes waitForToolsUntil.
    */
   supportsWaitForToolsUntil?: true
+
+  /**
+   * Whether execution can use structured clone instead of JSON.
+   */
+  supportsStructuredClone?: true
 
   /**
    * Whether schemas and execution inputs must serialize to objects or arrays.

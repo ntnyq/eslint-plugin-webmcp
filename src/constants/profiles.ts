@@ -4,7 +4,7 @@ import type { WebMcpProfile, WebMcpSnapshot, WebMcpTarget } from '../types'
  * Snapshots selected by the aliases in this release.
  */
 export const TARGET_ALIASES = {
-  latest: 'draft-2026-12-18',
+  latest: 'draft-2026-12-24',
   'chrome-latest': 'chrome-2026-12-13',
 } as const satisfies Record<
   Exclude<WebMcpTarget, WebMcpSnapshot>,
@@ -38,7 +38,7 @@ const LEGACY_ANNOTATIONS = [
 ]
 
 /**
- * Tool annotation names supported by the October and later snapshots.
+ * Tool annotation names supported by the boolean hint snapshots from October onward.
  */
 export const ANNOTATIONS = [...LEGACY_ANNOTATIONS, 'debugging']
 
@@ -85,6 +85,35 @@ const JSON_OBJECT_PROFILE: WebMcpProfile = {
 }
 
 /**
+ * Registration and execution after the ToolManager split.
+ */
+const TOOL_MANAGER_PROFILE = {
+  ...JSON_OBJECT_PROFILE,
+  executeToolArgument: 'receiver',
+  toolProperties: ['name', 'naturalLanguageProperties', 'execute'],
+  events: ['toolchange'],
+  toolManager: {
+    events: ['toolactivated', 'toolcancel'],
+    metadataProperties: [
+      'title',
+      'description',
+      'inputSchema',
+      'outputSchema',
+      'annotations',
+    ],
+  },
+} satisfies WebMcpProfile
+
+/**
+ * Web IDL enum values for the December 24 annotation dictionary.
+ */
+export const ANNOTATION_VALUES = {
+  effectHint: ['unknown', 'none', 'modifies', 'consequential'],
+  outputTrustHint: ['unknown', 'trusted', 'untrusted'],
+  audienceHint: ['unknown', 'user', 'developer'],
+} as const
+
+/**
  * Capabilities of each supported upstream API snapshot.
  */
 export const PROFILES: Readonly<Record<WebMcpSnapshot, WebMcpProfile>> = {
@@ -128,21 +157,15 @@ export const PROFILES: Readonly<Record<WebMcpSnapshot, WebMcpProfile>> = {
   'chrome-2026-11-26': TOOL_READINESS_PROFILE,
   'draft-2026-12-10': JSON_OBJECT_PROFILE,
   'chrome-2026-12-13': JSON_OBJECT_PROFILE,
-  'draft-2026-12-18': {
-    ...JSON_OBJECT_PROFILE,
-    executeToolArgument: 'receiver',
-    toolProperties: ['name', 'naturalLanguageProperties', 'execute'],
-    events: ['toolchange'],
-    toolManager: {
-      events: ['toolactivated', 'toolcancel'],
-      metadataProperties: [
-        'title',
-        'description',
-        'inputSchema',
-        'outputSchema',
-        'annotations',
-      ],
-    },
+  'draft-2026-12-18': TOOL_MANAGER_PROFILE,
+  'draft-2026-12-24': {
+    ...TOOL_MANAGER_PROFILE,
+    events: [],
+    toolManager: { ...TOOL_MANAGER_PROFILE.toolManager, events: [] },
+    toolSourceEvents: ['change'],
+    supportsStructuredClone: true,
+    annotations: Object.keys(ANNOTATION_VALUES),
+    annotationValues: ANNOTATION_VALUES,
   },
 }
 
@@ -152,6 +175,7 @@ export const PROFILES: Readonly<Record<WebMcpSnapshot, WebMcpProfile>> = {
 export const API_OPTIONS: Readonly<Record<string, readonly string[]>> = {
   registerTool: ['exposedTo', 'signal'],
   getTools: ['fromOrigins'],
+  ToolSource: ['fromOrigins', 'signal'],
   executeTool: ['signal'],
   execute: ['signal'],
 }

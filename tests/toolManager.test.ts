@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest'
 import plugin, { createConfig } from '../src'
 import { targets } from './fixtures/profiles'
 
-function lint(code: string, config: Linter.Config = plugin.configs.strict) {
+function lint(
+  code: string,
+  config: Linter.Config = createConfig({
+    target: 'draft-2026-12-18',
+    preset: 'strict',
+  }),
+) {
   return new Linter()
     .verify(code, [config, { languageOptions: { parser } }])
     .map(({ ruleId, messageId }) => [ruleId, messageId])
@@ -186,6 +192,7 @@ describe('draft-2026-12-18', () => {
           ...plugin.configs.strict,
           settings: {
             webmcp: {
+              target: 'draft-2026-12-18',
               wrappers: [
                 {
                   module: 'tools',

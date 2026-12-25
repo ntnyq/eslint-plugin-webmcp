@@ -11,6 +11,7 @@ export {
   getConstInitializer,
   getKey,
   getVariable,
+  globalName,
   isGlobal,
   isWriteTarget,
   unwrap,

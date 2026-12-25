@@ -69,3 +69,51 @@ for (const { target, supportsDebugging } of targets) {
     ],
   })
 }
+
+function withHints(hints: string) {
+  return `toolManager.registerTool({naturalLanguageProperties:{annotations:{${hints}}}})`
+}
+
+createRuleTester('draft-2026-12-24').run(
+  'valid-annotations',
+  rules['valid-annotations'],
+  {
+    valid: [
+      ...['unknown', 'none', 'modifies', 'consequential'].map(hint =>
+        withHints(`effectHint:'${hint}'`),
+      ),
+      ...['unknown', 'trusted', 'untrusted'].map(hint =>
+        withHints(`outputTrustHint:'${hint}'`),
+      ),
+      ...['unknown', 'user', 'developer'].map(hint =>
+        withHints(`audienceHint:'${hint}'`),
+      ),
+      withHints(
+        'effectHint: undefined, audienceHint: dynamic, outputTrustHint: getTrust()',
+      ),
+      withHints('effectHint: false, ...unknown'),
+    ],
+    invalid: [
+      {
+        code: withHints(
+          "effectHint:true, outputTrustHint:'Trusted', audienceHint:null",
+        ),
+        errors: [
+          { messageId: 'enum' },
+          { messageId: 'enum' },
+          { messageId: 'enum' },
+        ],
+      },
+      {
+        code: withHints('readOnlyHint:true,debugging:false'),
+        errors: [{ messageId: 'unknown' }, { messageId: 'unknown' }],
+      },
+      {
+        code:
+          "const hint = 'developer';" +
+          withHints('...unknown, effectHint:hint'),
+        errors: [{ messageId: 'enum' }],
+      },
+    ],
+  },
+)

@@ -47,7 +47,7 @@ assert.equal(invalid.errorCount, 5)
 assert.ok(invalid.messages[0])
 assert.equal(invalid.messages[0].ruleId, 'webmcp/require-tool-properties')
 const [execution] = await eslint.lintText(
-  'const [tool] = await document.modelContext.getTools(); tool.execute("{}", {signal: false})',
+  'const [tool] = new ToolSource(window).tools; tool.execute("{}", {signal: false})',
   { filePath: 'example.js' },
 )
 
@@ -55,6 +55,19 @@ assert.ok(execution)
 assert.deepEqual(
   execution.messages.map(message => message.ruleId),
   ['webmcp/no-incompatible-execute-arguments', 'webmcp/valid-abort-signal'],
+)
+const historical = new ESLint({
+  overrideConfigFile: true,
+  overrideConfig: [createConfig({ target: 'draft-2026-12-18' })],
+})
+const [previous] = await historical.lintText(
+  'const [tool] = await document.modelContext.getTools(); tool.execute({count:1n})',
+  { filePath: 'example.js' },
+)
+
+assert.deepEqual(
+  previous?.messages.map(message => message.messageId),
+  ['serialization'],
 )
 await Promise.all(
   (
@@ -163,7 +176,7 @@ const strict = new ESLint({
 const presetCode = `window.toolManager.registerTool(${definition})
    window.toolManager.registerTool(${definition})
    document.modelContext.ontoolcancel = cancel
-   const [first, second] = await document.modelContext.getTools()
+   const [first, second] = new ToolSource(window).tools
    first.name = "other"
    second.execute()`
 const [recommendedResult] = await eslint.lintText(presetCode, {
@@ -189,5 +202,5 @@ assert.deepEqual(
 )
 assert.equal(Object.keys(plugin.rules).length, 30)
 console.log(
-  'Built package: 30 rules, JS/TS Flat Config and all eleven targets verified.',
+  'Built package: 30 rules, JS/TS Flat Config and all twelve targets verified.',
 )

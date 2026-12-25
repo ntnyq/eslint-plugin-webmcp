@@ -1,4 +1,4 @@
-import { API_OPTIONS } from '../constants'
+import { API_OPTIONS, PROFILES, REGISTRATION_ORIGINS } from '../constants'
 import { createApiRule, isCurrentCall, stringListOption } from '../utils'
 
 /**
@@ -21,11 +21,14 @@ export const noUnknownApiOptions = createApiRule({
       return
     }
 
+    const allowed =
+      call.method === 'registerTool' &&
+      PROFILES[analyzer.settings.target].toolSourceEvents
+        ? [...REGISTRATION_ORIGINS, 'signal']
+        : API_OPTIONS[call.method]
+
     for (const [name, property] of call.options?.properties ?? []) {
-      if (
-        !API_OPTIONS[call.method]?.includes(name) &&
-        !options.allowOptions.includes(name)
-      ) {
+      if (!allowed?.includes(name) && !options.allowOptions.includes(name)) {
         context.report({
           node: property.key,
           messageId: 'unknown',

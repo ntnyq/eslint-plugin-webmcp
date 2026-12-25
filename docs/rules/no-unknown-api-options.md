@@ -4,7 +4,7 @@ Catch unrecognized or misplaced API options.
 
 Recommended: **—**. Strict: **warn**. No automatic fix.
 
-Checks registerTool second argument (exposedTo/signal), getTools first argument (fromOrigins), the second argument of `tool.execute()` (signal) and the third argument of historical `executeTool()` (signal). allowOptions permits custom fields. Unknown fields may be ignored by the browser.
+On `latest`, the rule checks registration options (`exposedToOrigins`, `composedUnderAncestorOrigins`, `signal`), `ToolSource` options (`fromOrigins`, `signal`) and execution options (`signal`). Earlier targets use `exposedTo` and `signal` for registration and `fromOrigins` for discovery through `getTools()`. allowOptions permits custom fields. Unknown fields may be ignored by the browser.
 
 ## Incorrect
 

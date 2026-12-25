@@ -4,18 +4,19 @@ Catch unrecognized native WebMCP event names.
 
 Recommended: **—**. Strict: **warn**. No automatic fix.
 
-Checks static event names in native addEventListener/removeEventListener calls. September targets declare only toolchange. The default target declares `toolchange` on `document.modelContext` and `toolactivated` and `toolcancel` on `window.toolManager`. October through December 13 targets declare all three on `document.modelContext`. EventTarget custom events are legal; list intentional names in allowEvents. Other EventTargets and event-handler property assignments are excluded.
+Checks static event names in native addEventListener/removeEventListener calls. September targets declare only toolchange. On the December 24 draft, [no-unsupported-api](no-unsupported-api.md) handles listeners on removed event targets. The default uses `change` on `ToolSource`. The December 18 draft declares `toolchange` on `document.modelContext` and `toolactivated` and `toolcancel` on `window.toolManager`. October through December 13 targets declare all three on `document.modelContext`. EventTarget custom events are legal; list intentional names in allowEvents. Other EventTargets and event-handler property assignments are excluded.
 
 ## Incorrect
 
 ```js
-document.modelContext.addEventListener('toolactivated', refresh)
+new ToolSource(window).addEventListener('toolchange', refresh)
 ```
 
 ## Correct
 
 ```js
-window.toolManager.addEventListener('toolactivated', refresh)
+const source = new ToolSource(window)
+source.addEventListener('change', refresh)
 ```
 
 Examples focus on this rule; other enabled rules can require additional tool fields.

@@ -4,22 +4,28 @@ Use the execution input representation required by the target.
 
 Recommended: **error**. Strict: **error**. No automatic fix.
 
-Examples use the default `latest` target. Only `chrome-2026-09-01` requires JSON text and reports object or array syntax. `require-api-arguments` checks its required second argument. The default checks the first argument of `tool.execute()` on [recognized Tool handles](../analysis.md#consumer-tool-arguments). All other targets check the second argument of `executeTool()`. Dynamic expressions are skipped.
+Examples use the default `latest` target. Only `chrome-2026-09-01` requires JSON text and reports object or array syntax. `require-api-arguments` checks its required second argument. The December 18 and 24 drafts check the first argument of `tool.execute()` on [recognized Tool handles](../analysis.md#consumer-tool-arguments). All other targets check the second argument of `executeTool()`. Dynamic expressions are skipped.
 
-December targets also report a known BigInt in the input object or array and a root `toJSON()` that returns a primitive. See [serialization limits](../analysis.md#json-serialization).
+December 10, 13 and 18 targets also report a known BigInt in the input object or array and a root `toJSON()` that returns a primitive. December 24 permits BigInt inside structured-cloned inputs. A root `toJSON()` method returning a primitive fails both serialization modes. See [serialization limits](../analysis.md#json-serialization).
 
 ## Incorrect
 
 ```js
-const [tool] = await document.modelContext.getTools()
-await tool.execute({ toJSON: () => 'keyboard' })
+const source = new ToolSource(window)
+source.onchange = async () => {
+  const [tool] = source.tools
+  if (tool) await tool.execute({ toJSON: () => 'keyboard' })
+}
 ```
 
 ## Correct
 
 ```js
-const [tool] = await document.modelContext.getTools()
-await tool.execute({ query: 'keyboard' })
+const source = new ToolSource(window)
+source.onchange = async () => {
+  const [tool] = source.tools
+  if (tool) await tool.execute({ query: 'keyboard' })
+}
 ```
 
 Examples focus on this rule; other enabled rules can require additional tool fields.

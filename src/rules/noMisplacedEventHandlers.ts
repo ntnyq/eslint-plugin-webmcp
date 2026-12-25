@@ -20,6 +20,7 @@ export const noMisplacedEventHandlers = createRule({
     },
     schema: [],
     messages: {
+      removed: '{{handler}} was removed in {{target}}.',
       misplaced: 'Assign {{handler}} on {{receiver}} in {{target}}.',
     },
   },
@@ -37,33 +38,53 @@ export const noMisplacedEventHandlers = createRule({
       MemberExpression(node) {
         const handler = getKey(node)
 
-        if (!handler?.startsWith('ontool') || !isWriteTarget(node)) {
+        if (!handler?.startsWith('on') || !isWriteTarget(node)) {
           return
         }
 
         const event = handler.slice(2)
+        const receiver = analyzer.getReceiver(node.object)
+        const native =
+          receiver === 'manager' ||
+          receiver === 'document' ||
+          receiver === 'source'
+        const global = ['window', 'globalThis', 'document'].some(name =>
+          isGlobal(analyzer.source, node.object, name),
+        )
+
+        if (!native && !global) {
+          return
+        }
+
+        if (profile.toolSourceEvents) {
+          if (['toolchange', 'toolactivated', 'toolcancel'].includes(event)) {
+            context.report({
+              node: node.property,
+              messageId: 'removed',
+              data: { handler, target },
+            })
+          } else if (
+            native &&
+            receiver !== 'source' &&
+            profile.toolSourceEvents.includes(event)
+          ) {
+            context.report({
+              node: node.property,
+              messageId: 'misplaced',
+              data: { handler, target, receiver: 'ToolSource' },
+            })
+          }
+
+          return
+        }
+
         const expected = profile.events.includes(event)
           ? 'document'
           : profile.toolManager?.events.includes(event)
             ? 'manager'
             : undefined
 
-        if (!expected) {
-          return
-        }
-
-        const receiver = analyzer.getReceiver(node.object)
-
-        if (
-          receiver === expected ||
-          !(
-            receiver === 'manager' ||
-            receiver === 'document' ||
-            isGlobal(analyzer.source, node.object, 'window') ||
-            isGlobal(analyzer.source, node.object, 'globalThis') ||
-            isGlobal(analyzer.source, node.object, 'document')
-          )
-        ) {
+        if (!expected || receiver === expected) {
           return
         }
 

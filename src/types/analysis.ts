@@ -7,7 +7,7 @@ export interface ApiCall {
   /**
    * Original call site used for diagnostics.
    */
-  node: TSESTree.CallExpression
+  node: TSESTree.CallExpression | TSESTree.NewExpression
 
   /**
    * Native method name or the definition marker for a wrapper.
@@ -17,12 +17,12 @@ export interface ApiCall {
   /**
    * Resolved receiver or the wrapper marker.
    */
-  receiver: 'document' | 'navigator' | 'manager' | 'tool' | 'wrapper'
+  receiver: 'document' | 'navigator' | 'manager' | 'source' | 'tool' | 'wrapper'
 
   /**
    * Required receiver for this method in the selected target, if supported.
    */
-  expectedReceiver: 'document' | 'manager' | 'tool' | undefined
+  expectedReceiver: 'document' | 'manager' | 'source' | 'tool' | undefined
 
   /**
    * Natural language fields, read from the definition itself on older targets.

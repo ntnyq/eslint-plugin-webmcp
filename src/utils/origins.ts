@@ -1,27 +1,44 @@
 import type { TSESTree } from '@typescript-eslint/utils'
-import { API_ORIGIN_OPTIONS } from '../constants'
+import { PROFILES, REGISTRATION_ORIGINS } from '../constants'
 import type { ApiCall } from '../types'
 import { isCurrentCall } from './analysis/api'
 import type { ApiAnalyzer } from './analysis/api'
 import { resolveExpression } from './analysis/static'
 
 /**
- * Find the origin list option on a supported registration or discovery call.
+ * Collect all origin lists declared by the selected dictionary.
  *
  * @param call Static facts about the candidate API call.
- * @returns The origin list expression, or undefined if the option is
- *   unavailable.
+ * @param analyzer Analyzer providing the selected target.
+ * @returns Known list expressions and the corresponding option names.
  */
-export function getOrigins(call: ApiCall): TSESTree.Node | undefined {
+export function getOrigins(
+  call: ApiCall,
+  analyzer: ApiAnalyzer,
+): [string, TSESTree.Node][] {
   if (!isCurrentCall(call)) {
-    return undefined
+    return []
   }
 
-  if (call.method !== 'registerTool' && call.method !== 'getTools') {
-    return undefined
+  const names =
+    call.method === 'registerTool'
+      ? PROFILES[analyzer.settings.target].toolSourceEvents
+        ? REGISTRATION_ORIGINS
+        : ['exposedTo']
+      : call.method === 'getTools' || call.method === 'ToolSource'
+        ? ['fromOrigins']
+        : []
+  const lists: [string, TSESTree.Node][] = []
+
+  for (const name of names) {
+    const node = call.options?.properties.get(name)?.value
+
+    if (node) {
+      lists.push([name, node])
+    }
   }
 
-  return call.options?.properties.get(API_ORIGIN_OPTIONS[call.method])?.value
+  return lists
 }
 
 /**
