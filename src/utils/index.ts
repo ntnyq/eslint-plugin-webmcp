@@ -11,6 +11,7 @@ export {
   getConstInitializer,
   getKey,
   getVariable,
+  isConstDefinition,
   globalName,
   statementOf,
   isGlobal,
@@ -30,7 +31,7 @@ export {
   readValue,
   resolveExpression,
 } from './analysis/static'
-export { createFlatConfig } from './config'
+export { createFlatConfig, resolvePreset } from './config'
 export { createApiRule, createRule, stringListOption } from './createRule'
 export { getOriginEntries, getOrigins, parseOrigin } from './origins'
 export { createSchemaRule, visitParameters, visitSchemas } from './schema'

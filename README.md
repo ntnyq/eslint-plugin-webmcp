@@ -4,19 +4,73 @@
 [![NPM VERSION](https://img.shields.io/npm/v/eslint-plugin-webmcp.svg)](https://www.npmjs.com/package/eslint-plugin-webmcp)
 [![LICENSE](https://img.shields.io/github/license/ntnyq/eslint-plugin-webmcp.svg)](https://github.com/ntnyq/eslint-plugin-webmcp/blob/main/LICENSE)
 
-Conservative ESLint rules for browser WebMCP tool definitions and consumers. Includes **41 rules**, `recommended` and `strict` Flat Config presets, dated API snapshots and two target aliases.
+Conservative ESLint and Oxlint rules for browser WebMCP tool definitions and consumers. Includes **41 rules**, `recommended` and `strict` presets, dated API snapshots and two target aliases.
 
-Requires ESLint 9 or 10 and Node.js `^22.13.0 || >=24.0.0`. ESM only. This initial implementation covers imperative JavaScript and TypeScript; it does not lint HTML or Vue templates.
+Requires Node.js `^22.13.0 || >=24.0.0`. ESM only. This initial implementation covers imperative JavaScript and TypeScript; it does not lint HTML or Vue templates.
 
 ## Install
 
+ESLint and Oxlint are optional peer dependencies. Install the host you use.
+
 ```sh
+# Oxlint ^1.97.0
+pnpm add -D oxlint@^1.97.0 eslint-plugin-webmcp
+```
+
+```sh
+# ESLint 9 or 10
 pnpm add -D eslint eslint-plugin-webmcp
 ```
 
 For an unpublished checkout, run `pnpm install && pnpm build && pnpm pack` and install the generated tarball in the consuming project.
 
-## Usage
+## Oxlint
+
+Use the `/oxlint` entry in `oxlint.config.ts`. Both presets load the plugin through [Oxlint JS plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins). Oxlint parses JavaScript and TypeScript directly.
+
+```ts
+import { configs } from 'eslint-plugin-webmcp/oxlint'
+import { defineConfig } from 'oxlint'
+
+export default defineConfig(configs.recommended)
+```
+
+Use `configs.strict` for additional warnings. To select an API snapshot, replace the preset with a call to `createConfig`. It accepts `target` and `preset`. Select input files through Oxlint's CLI or config.
+
+```ts
+import { createConfig } from 'eslint-plugin-webmcp/oxlint'
+import { defineConfig } from 'oxlint'
+
+const webmcp = createConfig({
+  target: 'chrome-latest',
+  preset: 'strict',
+})
+
+export default defineConfig({
+  ...webmcp,
+  rules: {
+    ...webmcp.rules,
+    'webmcp/max-title-length': ['warn', { tool: 80 }],
+  },
+})
+```
+
+Keep `settings` at the top level. In Oxlint 1.97.0, loading a custom target through `extends` drops `settings.webmcp.target` and falls back to `latest`.
+
+Oxlint 1.97.0 ignores the inline `/* eslint ... */` rule options in the length examples. Set these options in `rules` as shown above.
+
+For individual rules in `.oxlintrc.json`, register the package root as the plugin.
+
+```json
+{
+  "jsPlugins": ["eslint-plugin-webmcp"],
+  "rules": {
+    "webmcp/require-tool-properties": "error"
+  }
+}
+```
+
+## ESLint
 
 ```js
 // eslint.config.mjs
@@ -43,7 +97,7 @@ export default [
 ]
 ```
 
-Install `@typescript-eslint/parser` separately. This checkout tests typescript-eslint 8.75 with the TypeScript 6 compatibility API and uses TypeScript 7 for type checking. The development aliases `typescript` → `@typescript/typescript6` and `@typescript/native` → `typescript` follow the [official side-by-side installation guidance](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0). Follow your parser's supported TypeScript range.
+Install `@typescript-eslint/parser` separately. This checkout tests typescript-eslint 8.77 with the TypeScript 6 compatibility API and uses TypeScript 7 for type checking. The development aliases `typescript` → `@typescript/typescript6` and `@typescript/native` → `typescript` follow the [official side-by-side installation guidance](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6.0). Follow your parser's supported TypeScript range.
 
 ## API targets
 
@@ -205,7 +259,9 @@ pnpm release:check
 pnpm pack --dry-run
 ```
 
-`release:check` runs formatting, lint, type checks, RuleTester/integration tests, the declaration build and a JS/TS smoke test imported through the package export. It does not publish the package.
+Rules use [oxlint-plugin-kit](https://github.com/ntnyq/oxlint-plugin-kit). The build bundles the helpers used by the rules. `pnpm test` runs each rule fixture through both `@typescript-eslint/rule-tester` and Oxlint's RuleTester with the same target, options and expected diagnostics.
+
+`release:check` runs formatting, lint, type checks, RuleTester/integration tests, the declaration build and JS/TS smoke tests for both hosts using the built package. It does not publish the package.
 
 ## License
 

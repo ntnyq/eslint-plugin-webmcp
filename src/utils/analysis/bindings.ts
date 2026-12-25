@@ -1,26 +1,20 @@
-import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
+import type { ESTree, SourceCode, Definition, Variable } from '@oxlint/plugins'
+import { findVariable, unwrapExpression } from 'oxlint-plugin-kit'
+import type { NodeOfType } from 'oxlint-plugin-kit'
 import { ANALYSIS_MAX_DEPTH } from '../../constants'
 
 /**
- * Remove TypeScript expression wrappers and optional-chain wrappers.
+ * Remove parentheses, TypeScript expression wrappers and optional chains.
  *
  * @param node AST node to unwrap.
  * @returns The innermost expression, or the original node if already unwrapped.
  */
-export function unwrap(node: TSESTree.Node): TSESTree.Node {
-  switch (node.type) {
-    case 'TSAsExpression':
-    case 'TSTypeAssertion':
-    case 'TSSatisfiesExpression':
-    case 'TSNonNullExpression':
-    case 'TSInstantiationExpression':
-    case 'ChainExpression': {
-      return unwrap(node.expression)
-    }
-    default: {
-      return node
-    }
-  }
+export function unwrap(node: ESTree.Node): ESTree.Node {
+  const expression = unwrapExpression(node)
+
+  return expression.type === 'ChainExpression'
+    ? unwrap(expression.expression)
+    : expression
 }
 
 /**
@@ -30,7 +24,7 @@ export function unwrap(node: TSESTree.Node): TSESTree.Node {
  * @returns The property name, or undefined for an unresolved computed key.
  */
 export function getKey(
-  node: TSESTree.MemberExpression | TSESTree.Property,
+  node: ESTree.MemberExpression | NodeOfType<'Property'>,
 ): string | undefined {
   const key = node.type === 'MemberExpression' ? node.property : node.key
 
@@ -58,42 +52,50 @@ export function getKey(
 }
 
 /**
- * Look up the binding of an identifier through enclosing ESLint scopes.
+ * Look up the binding of an identifier through enclosing scopes.
  *
- * @param source ESLint source that supplies scope information.
+ * @param source Source code and scope information from the host.
  * @param node Identifier at the reference site.
  * @returns The nearest variable binding, or undefined if unresolved.
  */
 export function getVariable(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Identifier,
-): TSESLint.Scope.Variable | undefined {
-  let scope: TSESLint.Scope.Scope | null = source.getScope(node)
+  source: SourceCode,
+  node: NodeOfType<'Identifier'>,
+): Variable | undefined {
+  return findVariable(source.getScope(node), node.name)
+}
 
-  while (scope) {
-    const variable = scope.set.get(node.name)
-
-    if (variable) {
-      return variable
-    }
-
-    scope = scope.upper
-  }
-
-  return undefined
+/**
+ * Narrow the scope manager's generic definition to a const declarator.
+ *
+ * @param definition Binding definition at the reference site.
+ * @returns Whether the binding belongs to a const declaration.
+ */
+export function isConstDefinition(
+  definition: Definition | undefined,
+): definition is Definition & {
+  node: ESTree.VariableDeclarator
+  parent: ESTree.VariableDeclaration
+} {
+  return (
+    definition?.type === 'Variable' &&
+    definition.node.type === 'VariableDeclarator' &&
+    definition.parent?.type === 'VariableDeclaration' &&
+    definition.parent.kind === 'const'
+  )
 }
 
 /**
  * Check whether an expression references the named unshadowed global.
  *
- * @param source ESLint source that supplies scope information.
+ * @param source Source code and scope information from the host.
  * @param node Expression to check for a global identifier.
  * @param name Expected global name.
  * @returns Whether the identifier refers to an unresolved or predefined global.
  */
 export function isGlobal(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Node,
+  source: SourceCode,
+  node: ESTree.Node,
   name: string,
 ): boolean {
   const expression = unwrap(node)
@@ -114,7 +116,7 @@ export function isGlobal(
  * @returns The nearest enclosing execution owner or the root reached by
  *   traversal.
  */
-function getExecutionOwner(node: TSESTree.Node): TSESTree.Node {
+function getExecutionOwner(node: ESTree.Node): ESTree.Node {
   let current = node
 
   while (current.parent) {
@@ -139,11 +141,11 @@ function getExecutionOwner(node: TSESTree.Node): TSESTree.Node {
  * @param node Member expression whose use is being checked.
  * @returns Whether the member is written to or deleted.
  */
-export function isWriteTarget(node: TSESTree.MemberExpression): boolean {
-  let current: TSESTree.Node = node
+export function isWriteTarget(node: ESTree.MemberExpression): boolean {
+  let current: ESTree.Node = node
 
   while (current.parent) {
-    const { parent }: TSESTree.Node = current
+    const { parent }: ESTree.Node = current
 
     switch (parent.type) {
       case 'AssignmentExpression':
@@ -195,7 +197,7 @@ export function isWriteTarget(node: TSESTree.MemberExpression): boolean {
 /**
  * Verify that all reads of a receiver binding stay within supported alias uses.
  *
- * @param source ESLint source that supplies scope information.
+ * @param source Source code and scope information from the host.
  * @param variable Receiver binding to inspect for mutations and escapes.
  * @param allowGuard Whether a truthiness test can guard an optional handle.
  * @param allowedWrites Known attributes whose writes preserve method bindings.
@@ -203,11 +205,11 @@ export function isWriteTarget(node: TSESTree.MemberExpression): boolean {
  * @returns Whether the references preserve the original receiver.
  */
 function hasSafeReceiverReferences(
-  source: TSESLint.SourceCode,
-  variable: TSESLint.Scope.Variable,
+  source: SourceCode,
+  variable: Variable,
   allowGuard: boolean,
   allowedWrites: ReadonlySet<string>,
-  seen = new Set<TSESLint.Scope.Variable>(),
+  seen = new Set<Variable>(),
 ): boolean {
   if (
     seen.has(variable) ||
@@ -224,7 +226,7 @@ function hasSafeReceiverReferences(
   return variable.references
     .filter(reference => reference.isRead())
     .every(reference => {
-      let node: TSESTree.Node = reference.identifier
+      let node: ESTree.Node = reference.identifier
 
       while (node.parent && unwrap(node.parent) === reference.identifier) {
         node = node.parent
@@ -284,16 +286,16 @@ function hasSafeReceiverReferences(
  * Follow immutable bindings with conservative ownership checks for values.
  * The value mode requires a single read for object expressions.
  *
- * @param source ESLint source that supplies scope information.
+ * @param source Source code and scope information from the host.
  * @param node Identifier at its use site.
  * @param mode Ownership checks for a value or method alias.
  * @returns The initializer when the binding is safe to follow, or undefined.
  */
 export function getConstInitializer(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Identifier,
+  source: SourceCode,
+  node: NodeOfType<'Identifier'>,
   mode: 'value' | 'method' = 'value',
-): TSESTree.Node | undefined {
+): ESTree.Node | undefined {
   const variable = getVariable(source, node)
 
   if (
@@ -309,8 +311,7 @@ export function getConstInitializer(
   const [definition] = variable.defs
 
   if (
-    definition?.type !== 'Variable' ||
-    definition.parent.kind !== 'const' ||
+    !isConstDefinition(definition) ||
     definition.node.id.type !== 'Identifier' ||
     !definition.node.init
   ) {
@@ -318,7 +319,7 @@ export function getConstInitializer(
   }
 
   if (
-    definition.parent.parent.type === 'ExportNamedDeclaration' ||
+    definition.parent.parent?.type === 'ExportNamedDeclaration' ||
     definition.node.range[1] > node.range[0] ||
     getExecutionOwner(definition.node) !== getExecutionOwner(node)
   ) {
@@ -344,7 +345,7 @@ export function getConstInitializer(
 /**
  * Find a safe receiver declaration, including destructuring and loop bindings.
  *
- * @param source ESLint source that supplies scope information.
+ * @param source Source code and scope information from the host.
  * @param node Identifier at the receiver use site.
  * @param allowGuard Whether the profile supports guarded handle references.
  * @param allowedWrites Attribute writes allowed by the current analysis.
@@ -352,21 +353,20 @@ export function getConstInitializer(
  * @returns The local const declarator when its references preserve ownership.
  */
 export function getReceiverDeclaration(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Identifier,
+  source: SourceCode,
+  node: NodeOfType<'Identifier'>,
   allowGuard: boolean,
   allowedWrites: ReadonlySet<string>,
   allowCapture = false,
-): TSESTree.VariableDeclarator | undefined {
+): ESTree.VariableDeclarator | undefined {
   const variable = getVariable(source, node)
   const definition = variable?.defs[0]
 
   if (
     !variable ||
     variable.defs.length !== 1 ||
-    definition?.type !== 'Variable' ||
-    definition.parent.kind !== 'const' ||
-    definition.parent.parent.type === 'ExportNamedDeclaration' ||
+    !isConstDefinition(definition) ||
+    definition.parent.parent?.type === 'ExportNamedDeclaration' ||
     definition.node.range[1] > node.range[0] ||
     (!allowCapture &&
       getExecutionOwner(definition.node) !== getExecutionOwner(node)) ||
@@ -386,8 +386,8 @@ export function getReceiverDeclaration(
  * @returns Unshadowed global name when statically known.
  */
 export function globalName(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Node,
+  source: SourceCode,
+  node: ESTree.Node,
   depth = 0,
 ): string | undefined {
   const value = unwrap(node)
@@ -408,8 +408,7 @@ export function globalName(
 
     if (
       variable?.defs.length !== 1 ||
-      definition?.type !== 'Variable' ||
-      definition.parent.kind !== 'const' ||
+      !isConstDefinition(definition) ||
       definition.node.range[1] > value.range[0] ||
       variable.references.some(ref => ref.isWrite() && !ref.init)
     ) {
@@ -452,11 +451,11 @@ export function globalName(
  * @param node Expression being evaluated.
  * @returns Statement with a linear position in a block or program.
  */
-export function statementOf(node: TSESTree.Node): TSESTree.Node | undefined {
+export function statementOf(node: ESTree.Node): ESTree.Node | undefined {
   let current = node
 
   while (current.parent) {
-    const parent: TSESTree.Node = current.parent
+    const parent: ESTree.Node = current.parent
 
     if (parent.type === 'BlockStatement' || parent.type === 'Program') {
       return current

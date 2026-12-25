@@ -9,13 +9,16 @@
     "source.fixAll.oxc": "explicit"
   },
   "js/ts.experimental.useTsgo": true,
+  "js/ts.tsdk.path": "node_modules/@typescript/native",
   "cSpell.words": [
     "bumpp",
     "changelogithub",
     "codecov",
     "esbuild",
     "lcov",
+    "ontoolactivated",
     "ontoolcancel",
+    "ontoolchange",
     "oxfmt",
     "oxlint",
     "pnpm",

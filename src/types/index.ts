@@ -8,13 +8,13 @@ export type {
 } from './analysis'
 export type {
   WebMcpConfigOptions,
-  WebMcpPlugin,
   WebMcpPreset,
   WebMcpSettings,
   WebMcpSnapshot,
   WebMcpTarget,
   WebMcpWrapper,
 } from './plugin'
+export type { WebMcpPlugin } from './eslint'
 export type { WebMcpProfile } from './profile'
 export type { ApiRuleDefinition, RuleDocs } from './rule'
 export type {

@@ -1,4 +1,5 @@
-import type { TSESTree } from '@typescript-eslint/utils'
+import type { ESTree } from '@oxlint/plugins'
+import type { NodeOfType } from 'oxlint-plugin-kit'
 
 /**
  * Static facts about a recognized WebMCP or configured wrapper call.
@@ -7,7 +8,7 @@ export interface ApiCall {
   /**
    * Original call site used for diagnostics.
    */
-  node: TSESTree.CallExpression | TSESTree.NewExpression
+  node: ESTree.CallExpression | ESTree.NewExpression
 
   /**
    * Native method name or the definition marker for a wrapper.
@@ -42,12 +43,12 @@ export interface ApiCall {
   /**
    * Tool argument expression at its known position, when provided.
    */
-  toolNode: TSESTree.Node | undefined
+  toolNode: ESTree.Node | undefined
 
   /**
    * Execution input at its method-specific position, if statically located.
    */
-  inputNode: TSESTree.Node | undefined
+  inputNode: ESTree.Node | undefined
 
   /**
    * Known API option fields, if its argument can be analyzed.
@@ -77,7 +78,7 @@ export type ValueFact =
  * Known, absent or indeterminate status of a dictionary field.
  */
 export type FieldFact =
-  | { kind: 'known'; node: TSESTree.Node }
+  | { kind: 'known'; node: ESTree.Node }
   | { kind: 'missing' }
   | { kind: 'unknown' }
 /**
@@ -87,12 +88,12 @@ export interface ObjectFacts {
   /**
    * Resolved object literal from which the fields were read.
    */
-  node: TSESTree.ObjectExpression
+  node: ESTree.ObjectExpression
 
   /**
    * Known final property definitions keyed by their static names.
    */
-  properties: Map<string, TSESTree.Property>
+  properties: Map<string, NodeOfType<'Property'>>
 
   /**
    * Whether missing entries can be proven absent from the dictionary.

@@ -2,6 +2,7 @@ import {
   createApiRule,
   getKey,
   getVariable,
+  isConstDefinition,
   isWriteTarget,
   globalName,
   resolveExpression,
@@ -62,8 +63,7 @@ export const noPreabortedToolSourceSignal = createApiRule({
     if (
       !end ||
       !variable ||
-      def?.type !== 'Variable' ||
-      def.parent.kind !== 'const' ||
+      !isConstDefinition(def) ||
       def.node.id.type !== 'Identifier' ||
       def.node.init?.type !== 'NewExpression' ||
       globalName(source, def.node.init.callee) !== 'AbortController' ||

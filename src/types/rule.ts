@@ -1,4 +1,5 @@
-import type { TSESLint } from '@typescript-eslint/utils'
+import type { RuleMeta } from '@oxlint/plugins'
+import type { RuleContext } from 'oxlint-plugin-kit'
 import type { ApiAnalyzer } from '../utils'
 import type { ApiCall } from './analysis'
 
@@ -24,11 +25,11 @@ export interface RuleDocs {
  * @template MessageIds Diagnostic IDs supported by the rule.
  */
 export interface ApiRuleDefinition<
-  Options extends readonly unknown[] | [],
+  Options extends [] | [object],
   MessageIds extends string,
 > extends RuleDocs {
   /**
-   * Unprefixed ESLint rule ID.
+   * Unprefixed rule ID.
    */
   name: string
 
@@ -44,17 +45,17 @@ export interface ApiRuleDefinition<
   analysis?: 'calls' | 'members'
 
   /**
-   * ESLint rule category. Defaults to problem.
+   * Rule category. Defaults to problem.
    */
   type?: 'problem' | 'suggestion'
 
   /**
    * JSON Schema for the rule options. Defaults to an empty schema.
    */
-  schema?: TSESLint.RuleMetaData<MessageIds>['schema']
+  schema?: Extract<RuleMeta['schema'], unknown[]>
 
   /**
-   * Default option tuple merged into the options supplied by ESLint.
+   * Default option tuple merged into the options supplied by the host.
    */
   defaultOptions: Options
 
@@ -64,18 +65,18 @@ export interface ApiRuleDefinition<
   messages: Record<MessageIds, string>
 
   /**
-   * Inspect a recognized API call and report diagnostics through ESLint.
+   * Inspect a recognized API call and report diagnostics through the host.
    *
    * @param call Static facts about the call.
    * @param analyzer Analyzer for the current source file and settings.
-   * @param context ESLint context used to report diagnostics.
+   * @param context Host context used to report diagnostics.
    * @param options Rule options with defaults applied.
    * @returns No value. Diagnostics are reported through the context.
    */
   check: (
     call: ApiCall,
     analyzer: ApiAnalyzer,
-    context: Readonly<TSESLint.RuleContext<MessageIds, Options>>,
+    context: RuleContext<[] | Options, MessageIds>,
     options: Options,
   ) => void
 }

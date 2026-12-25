@@ -1,4 +1,5 @@
-import type { TSESTree } from '@typescript-eslint/utils'
+import type { ESTree } from '@oxlint/plugins'
+import { findAncestor } from 'oxlint-plugin-kit'
 import { createRule, getAnalyzer, getKey, readString, unwrap } from '../utils'
 
 /**
@@ -22,10 +23,7 @@ export const noStaleToolList = createRule({
   create(context) {
     const source = context.sourceCode
     const analyzer = getAnalyzer(source, context.settings['webmcp'], 'members')
-    const check = (
-      member: TSESTree.MemberExpression,
-      listener: TSESTree.Node,
-    ) => {
+    const check = (member: ESTree.MemberExpression, listener: ESTree.Node) => {
       const fn = unwrap(listener)
 
       if (
@@ -51,9 +49,7 @@ export const noStaleToolList = createRule({
         if (
           list?.origin === origin &&
           list.capture.range[1] < fn.range[0] &&
-          !source
-            .getAncestors(ref.identifier)
-            .some(ancestor => ancestor.type === 'TSTypeQuery')
+          !findAncestor(ref.identifier, 'TSTypeQuery')
         ) {
           context.report({ node: ref.identifier, messageId: 'stale' })
         }

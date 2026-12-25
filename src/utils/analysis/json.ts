@@ -1,4 +1,4 @@
-import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
+import type { ESTree, SourceCode } from '@oxlint/plugins'
 import { UNKNOWN_VALUE } from '../../constants'
 import type { StaticValue, ValueFact, WebMcpProfile } from '../../types'
 import { getField, readObject, readValue, resolveExpression } from './static'
@@ -25,13 +25,13 @@ export function containsBigInt(value: StaticValue): boolean {
  * Read a simple root toJSON return without calling the serializer. Nested
  * serializers can legitimately return primitives and are left unknown.
  *
- * @param source ESLint source that supplies scope information.
+ * @param source Source code and scope information from the host.
  * @param node Schema or execution input expression.
  * @returns The replacement value when a synchronous return is statically known.
  */
 export function readToJsonResult(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Node,
+  source: SourceCode,
+  node: ESTree.Node,
 ): ValueFact {
   const field = getField(readObject(source, node), 'toJSON')
 
@@ -44,6 +44,7 @@ export function readToJsonResult(
   if (
     (fn.type !== 'FunctionExpression' &&
       fn.type !== 'ArrowFunctionExpression') ||
+    !fn.body ||
     fn.async ||
     fn.generator ||
     fn.params.some(param => param.type !== 'Identifier')
@@ -72,15 +73,15 @@ export function readToJsonResult(
 /**
  * Check an optional object and read the value used for JSON serialization.
  *
- * @param source ESLint source that supplies scope information.
+ * @param source Source code and scope information from the host.
  * @param node Schema or execution input expression.
  * @param profile API capabilities of the selected snapshot.
  * @param usage Earlier snapshots check BigInt only in schemas.
  * @returns A static value fact or the diagnostic for a known failure.
  */
 export function readJsonObject(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Node,
+  source: SourceCode,
+  node: ESTree.Node,
   profile: WebMcpProfile,
   usage: 'schema' | 'input',
 ):

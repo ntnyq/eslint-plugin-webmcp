@@ -1,4 +1,4 @@
-import type { TSESTree } from '@typescript-eslint/utils'
+import type { ESTree } from '@oxlint/plugins'
 import { PROFILES, REGISTRATION_ORIGINS } from '../constants'
 import type { ApiCall } from '../types'
 import { isCurrentCall } from './analysis/api'
@@ -15,7 +15,7 @@ import { resolveExpression } from './analysis/static'
 export function getOrigins(
   call: ApiCall,
   analyzer: ApiAnalyzer,
-): [string, TSESTree.Node][] {
+): [string, ESTree.Node][] {
   if (!isCurrentCall(call)) {
     return []
   }
@@ -28,7 +28,7 @@ export function getOrigins(
       : call.method === 'getTools' || call.method === 'ToolSource'
         ? ['fromOrigins']
         : []
-  const lists: [string, TSESTree.Node][] = []
+  const lists: [string, ESTree.Node][] = []
 
   for (const name of names) {
     const node = call.options?.properties.get(name)?.value
@@ -50,13 +50,13 @@ export function getOrigins(
  */
 export function getOriginEntries(
   analyzer: ApiAnalyzer,
-  node: TSESTree.Node,
-): (TSESTree.Expression | null)[] {
+  node: ESTree.Node,
+): (ESTree.Expression | null)[] {
   const expression = resolveExpression(analyzer.source, node)
 
   return expression.type === 'ArrayExpression'
     ? expression.elements.filter(
-        (element): element is TSESTree.Expression | null =>
+        (element): element is ESTree.Expression | null =>
           element === null || element.type !== 'SpreadElement',
       )
     : []

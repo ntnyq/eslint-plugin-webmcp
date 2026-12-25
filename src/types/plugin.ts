@@ -1,5 +1,3 @@
-import type { ESLint, Linter } from 'eslint'
-
 /**
  * Identifiers for the fixed upstream API snapshots supported by the plugin.
  */
@@ -86,19 +84,4 @@ export interface WebMcpSettings {
    * Named imports trusted to accept WebMCP tool definitions.
    */
   wrappers?: WebMcpWrapper[]
-}
-
-/**
- * Native ESLint types keep consumer configs compatible with ESLint 9 and 10.
- */
-export interface WebMcpPlugin extends ESLint.Plugin {
-  /**
-   * Registered WebMCP rules keyed by their unprefixed IDs.
-   */
-  rules: NonNullable<ESLint.Plugin['rules']>
-
-  /**
-   * Ready-to-use flat configs keyed by preset.
-   */
-  configs: Record<WebMcpPreset, Linter.Config>
 }

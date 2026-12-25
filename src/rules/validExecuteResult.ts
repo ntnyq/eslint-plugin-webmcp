@@ -1,4 +1,4 @@
-import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
+import type { ESTree, SourceCode } from '@oxlint/plugins'
 import { ANALYSIS_MAX_DEPTH, ANALYSIS_MAX_NODES, PROFILES } from '../constants'
 import type { AnalysisBudget } from '../types'
 import {
@@ -26,8 +26,8 @@ import {
  * @returns Whether serialization is known to fail.
  */
 function failsSerialization(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Node,
+  source: SourceCode,
+  node: ESTree.Node,
   json: boolean,
   budget: AnalysisBudget,
   depth = 0,
@@ -118,8 +118,8 @@ function failsSerialization(
  * @returns Whether the returned object has a direct, enumerable self-reference.
  */
 function returnsSelfReference(
-  body: TSESTree.BlockStatement,
-  result: TSESTree.Node,
+  body: ESTree.BlockStatement,
+  result: ESTree.Node,
 ): boolean {
   const [declaration, write] = body.body
 
@@ -205,6 +205,7 @@ export const validExecuteResult = createApiRule({
     if (
       (fn.type !== 'FunctionExpression' &&
         fn.type !== 'ArrowFunctionExpression') ||
+      !fn.body ||
       fn.generator
     ) {
       return

@@ -1,4 +1,6 @@
-import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
+import type { ESTree, SourceCode } from '@oxlint/plugins'
+import { getImportBinding } from 'oxlint-plugin-kit'
+import type { NodeOfType } from 'oxlint-plugin-kit'
 import {
   ANALYSIS_MAX_DEPTH,
   API_OPTION_INDICES,
@@ -12,6 +14,7 @@ import {
   getKey,
   getReceiverDeclaration,
   getVariable,
+  isConstDefinition,
   globalName,
   isGlobal,
   unwrap,
@@ -27,9 +30,9 @@ export class ApiAnalyzer {
    */
   public readonly settings: ReturnType<typeof resolveSettings>
   /**
-   * ESLint source and scope information for the analyzed file.
+   * Source code and scope information for the analyzed file.
    */
-  public readonly source: TSESLint.SourceCode
+  public readonly source: SourceCode
   /**
    * Attribute writes that preserve native method bindings during member analysis.
    */
@@ -46,13 +49,13 @@ export class ApiAnalyzer {
   /**
    * Initialize an analyzer for a source file and WebMCP configuration.
    *
-   * @param source ESLint source and scope information for the file.
-   * @param settings Value of the ESLint webmcp setting.
+   * @param source Source code and scope information for the file.
+   * @param settings Value of the webmcp setting.
    * @param mode Member analysis tolerates known attribute writes.
    * @throws {Error} If the WebMCP settings are invalid.
    */
   public constructor(
-    source: TSESLint.SourceCode,
+    source: SourceCode,
     settings: unknown,
     mode: 'calls' | 'members' = 'calls',
   ) {
@@ -97,7 +100,7 @@ export class ApiAnalyzer {
    * @param node Constructor invocation to inspect.
    * @returns Whether the constructor is the unshadowed platform API.
    */
-  private isToolSource(node: TSESTree.NewExpression): boolean {
+  private isToolSource(node: ESTree.NewExpression): boolean {
     if (!PROFILES[this.settings.target].toolSourceEvents) {
       return false
     }
@@ -112,9 +115,9 @@ export class ApiAnalyzer {
    * @returns Constructor site shared by references to the same source.
    */
   public sourceOrigin(
-    node: TSESTree.Node,
+    node: ESTree.Node,
     depth = 0,
-  ): TSESTree.NewExpression | undefined {
+  ): ESTree.NewExpression | undefined {
     if (
       depth > ANALYSIS_MAX_DEPTH ||
       !PROFILES[this.settings.target].toolSourceEvents
@@ -152,9 +155,9 @@ export class ApiAnalyzer {
    * @returns Source construction and the expression capturing the list.
    */
   public toolList(
-    node: TSESTree.Node,
+    node: ESTree.Node,
     depth = 0,
-  ): { origin: TSESTree.NewExpression; capture: TSESTree.Node } | undefined {
+  ): { origin: ESTree.NewExpression; capture: ESTree.Node } | undefined {
     if (
       depth > ANALYSIS_MAX_DEPTH ||
       !PROFILES[this.settings.target].toolSourceEvents
@@ -178,8 +181,7 @@ export class ApiAnalyzer {
 
       if (
         variable?.defs.length !== 1 ||
-        def?.type !== 'Variable' ||
-        def.parent.kind !== 'const' ||
+        !isConstDefinition(def) ||
         !def.node.init ||
         def.node.range[1] > value.range[0] ||
         variable.references.some(ref => ref.isWrite() && !ref.init)
@@ -220,7 +222,7 @@ export class ApiAnalyzer {
    * @param depth Number of receiver aliases already followed.
    * @returns Whether the sequence comes from native discovery.
    */
-  private isToolList(node: TSESTree.Node, depth: number): boolean {
+  private isToolList(node: ESTree.Node, depth: number): boolean {
     if (PROFILES[this.settings.target].toolSourceEvents) {
       return !!this.toolList(node)
     }
@@ -254,7 +256,7 @@ export class ApiAnalyzer {
    * @returns The resolved receiver, or undefined for an unsafe binding.
    */
   private getReceiverBinding(
-    expression: TSESTree.Identifier,
+    expression: NodeOfType<'Identifier'>,
     depth: number,
   ): Exclude<ApiCall['receiver'], 'wrapper'> | undefined {
     const profile = PROFILES[this.settings.target]
@@ -287,7 +289,7 @@ export class ApiAnalyzer {
     if (id.type === 'Identifier' && this.supportsTool) {
       const loop = declaration.parent.parent
 
-      return loop.type === 'ForOfStatement' &&
+      return loop?.type === 'ForOfStatement' &&
         loop.left === declaration.parent &&
         this.isToolList(loop.right, depth)
         ? 'tool'
@@ -335,7 +337,7 @@ export class ApiAnalyzer {
    * @returns The receiver kind, or undefined if unresolved.
    */
   public getReceiver(
-    node: TSESTree.Node,
+    node: ESTree.Node,
     depth = 0,
   ): Exclude<ApiCall['receiver'], 'wrapper'> | undefined {
     if (depth > ANALYSIS_MAX_DEPTH) {
@@ -421,7 +423,7 @@ export class ApiAnalyzer {
    * @returns The method descriptor, or undefined if it cannot be resolved.
    */
   private getMethod(
-    node: TSESTree.Node,
+    node: ESTree.Node,
     depth = 0,
   ): Pick<ApiCall, 'method' | 'receiver' | 'bound'> | undefined {
     if (depth > ANALYSIS_MAX_DEPTH) {
@@ -470,8 +472,7 @@ export class ApiAnalyzer {
     const [definition] = variable.defs
 
     if (
-      definition?.type !== 'Variable' ||
-      definition.parent.kind !== 'const' ||
+      !isConstDefinition(definition) ||
       !definition.node.init ||
       definition.node.id.type !== 'ObjectPattern' ||
       definition.node.range[1] > node.range[0]
@@ -507,34 +508,27 @@ export class ApiAnalyzer {
    * @returns The configured tool argument index, or undefined if no wrapper
    *   matches.
    */
-  private getWrapper(node: TSESTree.CallExpression): number | undefined {
+  private getWrapper(node: ESTree.CallExpression): number | undefined {
     const callee = unwrap(node.callee)
 
     if (callee.type !== 'Identifier') {
       return undefined
     }
 
-    const variable = getVariable(this.source, callee)
-    const definition = variable?.defs[0]
+    const binding = getImportBinding(this.source, callee)
 
     if (
-      definition?.type !== 'ImportBinding' ||
-      definition.node.type !== 'ImportSpecifier' ||
-      definition.parent.type !== 'ImportDeclaration' ||
-      definition.parent.importKind === 'type' ||
-      definition.node.importKind === 'type'
+      !binding ||
+      binding.typeOnly ||
+      binding.specifier.type !== 'ImportSpecifier'
     ) {
       return undefined
     }
 
-    const imported =
-      definition.node.imported.type === 'Identifier'
-        ? definition.node.imported.name
-        : definition.node.imported.value
-    const moduleName = definition.parent.source.value
-
     return this.settings.wrappers.find(
-      wrapper => wrapper.module === moduleName && wrapper.imported === imported,
+      wrapper =>
+        wrapper.module === binding.source &&
+        wrapper.imported === binding.importedName,
     )?.toolArgument
   }
 
@@ -627,19 +621,19 @@ export class ApiAnalyzer {
 /**
  * Analyzer cache partitioned by source file and serialized WebMCP settings.
  */
-const ANALYZERS = new WeakMap<TSESLint.SourceCode, Map<string, ApiAnalyzer>>()
+const ANALYZERS = new WeakMap<SourceCode, Map<string, ApiAnalyzer>>()
 
 /**
  * Reuse an analyzer across rules applied to the same source and settings.
  *
- * @param source ESLint source and scope information for the file.
+ * @param source Source code and scope information for the file.
  * @param settings Raw WebMCP settings for the current rule.
  * @param mode Keep member-aware analysis separate from existing call rules.
  * @returns The analyzer for the resolved configuration.
  * @throws {Error} If the WebMCP settings are invalid.
  */
 export function getAnalyzer(
-  source: TSESLint.SourceCode,
+  source: SourceCode,
   settings: unknown,
   mode: 'calls' | 'members' = 'calls',
 ): ApiAnalyzer {
@@ -687,7 +681,7 @@ export function isDefinition(call: ApiCall): boolean {
 export function getDefinitionProperty(
   call: ApiCall,
   name: string,
-): TSESTree.Node | undefined {
+): ESTree.Node | undefined {
   const fields =
     name === 'name' || name === 'execute' ? call.tool : call.metadata
 

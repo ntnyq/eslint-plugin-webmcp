@@ -1,28 +1,78 @@
-import { ESLintUtils } from '@typescript-eslint/utils'
-import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
+import type { ESTree, RuleMeta, Visitor } from '@oxlint/plugins'
+import type { RuleContext } from 'oxlint-plugin-kit'
+import { defineTypedRule } from 'oxlint-plugin-kit'
 import { RULE_DOCS_BASE_URL } from '../constants'
 import type { ApiRuleDefinition, RuleDocs } from '../types'
 import { getAnalyzer } from './analysis/api'
 
 /**
- * ESLint rule factory that adds a documentation URL for each rule ID.
+ * Attach rule documentation and apply defaults without loading ESLint.
+ * WebMCP rules accept either no options or one flat options object.
+ *
+ * @template Options Rule option tuple.
+ * @template MessageIds Diagnostic IDs available to the rule.
+ * @param definition Named rule with defaults and a listener factory.
+ * @returns A rule module shared by ESLint and Oxlint.
  */
-// oxlint-disable-next-line new-cap -- RuleCreator is the upstream factory name.
-export const createRule = ESLintUtils.RuleCreator<RuleDocs>(
-  name => `${RULE_DOCS_BASE_URL}/${name}.md`,
-)
+export function createRule<
+  Options extends [] | [object],
+  MessageIds extends string,
+>(definition: {
+  name: string
+  meta: {
+    type: 'problem' | 'suggestion'
+    schema: Extract<RuleMeta['schema'], unknown[]>
+    docs: RuleDocs & { description: string }
+    messages: Record<MessageIds, string>
+  }
+  defaultOptions: Options
+  create: (
+    context: RuleContext<[] | Options, MessageIds>,
+    options: Options,
+  ) => Visitor
+}) {
+  const { name, defaultOptions } = definition
+  const meta = {
+    ...definition.meta,
+    docs: {
+      ...definition.meta.docs,
+      url: `${RULE_DOCS_BASE_URL}/${name}.md`,
+    },
+  }
+  const rule = defineTypedRule<[] | Options, MessageIds>({
+    meta,
+    create(context) {
+      // Apply the same flat defaults on hosts that predate meta.defaultOptions.
+      const options = defaultOptions.length
+        ? structuredClone(defaultOptions)
+        : defaultOptions
+
+      if (options[0]) {
+        Object.assign(options[0], context.options[0])
+      }
+
+      return definition.create(context, options)
+    },
+  })
+
+  return Object.assign(rule, {
+    name,
+    meta,
+    defaultOptions,
+  })
+}
 
 /**
- * Build an ESLint rule that visits recognized WebMCP calls using the shared
+ * Build a rule that visits recognized WebMCP calls using the shared
  * analyzer.
  *
  * @template Options Rule option tuple.
  * @template MessageIds Diagnostic IDs available to the rule.
  * @param definition Rule metadata, defaults and call checker.
- * @returns An ESLint rule module with call and constructor listeners.
+ * @returns A rule module with call and constructor listeners.
  */
 export function createApiRule<
-  Options extends readonly unknown[] | [],
+  Options extends [] | [object],
   MessageIds extends string,
 >(definition: ApiRuleDefinition<Options, MessageIds>) {
   return createRule<Options, MessageIds>({
@@ -53,9 +103,7 @@ export function createApiRule<
         definition.analysis,
       )
 
-      const visit = (
-        node: TSESTree.CallExpression | TSESTree.NewExpression,
-      ) => {
+      const visit = (node: ESTree.CallExpression | ESTree.NewExpression) => {
         const call = analyzer.identify(node)
 
         if (call) {
@@ -63,7 +111,10 @@ export function createApiRule<
         }
       }
 
-      return { CallExpression: visit, NewExpression: visit }
+      return {
+        CallExpression: visit,
+        NewExpression: visit,
+      }
     },
   })
 }
@@ -76,12 +127,18 @@ export function createApiRule<
  */
 export function stringListOption(
   name: string,
-): TSESLint.RuleMetaData<string>['schema'] {
+): Extract<RuleMeta['schema'], unknown[]> {
   return [
     {
       type: 'object',
       properties: {
-        [name]: { type: 'array', items: { type: 'string' }, uniqueItems: true },
+        [name]: {
+          type: 'array',
+          items: {
+            type: 'string',
+          },
+          uniqueItems: true,
+        },
       },
       additionalProperties: false,
     },

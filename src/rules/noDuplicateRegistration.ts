@@ -1,4 +1,4 @@
-import type { TSESTree } from '@typescript-eslint/utils'
+import type { ESTree } from '@oxlint/plugins'
 import {
   createRule,
   getAnalyzer,
@@ -41,7 +41,7 @@ export const noDuplicateRegistration = createRule({
      * @returns Reports repeated names at the later registration site.
      */
     function checkBlock(
-      block: TSESTree.Program | TSESTree.BlockStatement | TSESTree.StaticBlock,
+      block: ESTree.Program | ESTree.BlockStatement | ESTree.StaticBlock,
     ) {
       const registrations = new Map<string, number>()
 

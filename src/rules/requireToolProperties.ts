@@ -1,4 +1,4 @@
-import type { TSESTree } from '@typescript-eslint/utils'
+import type { ESTree } from '@oxlint/plugins'
 import { PROFILES } from '../constants'
 import type { ObjectFacts } from '../types'
 import {
@@ -40,7 +40,7 @@ export const requireToolProperties = createApiRule({
      * @returns Reports missing or undefined members through the rule context.
      */
     function checkFields(
-      node: TSESTree.Node,
+      node: ESTree.Node,
       object: ObjectFacts | undefined,
       required: string[],
       prefix = '',

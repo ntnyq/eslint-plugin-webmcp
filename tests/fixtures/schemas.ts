@@ -1,11 +1,11 @@
-import type { RunTests } from '@typescript-eslint/rule-tester'
+import type { RuleCases } from '../helpers'
 import type { SchemaOptions } from '../../src/types'
 
 const jsonOptions = [{ mode: 'json-schema', dialect: '2020-12' }] as const
 
 export function schemaCases(
   property: 'inputSchema' | 'outputSchema',
-): RunTests<'object' | 'serialization' | 'serializedObject' | 'schema', SchemaOptions> {
+): RuleCases<'object' | 'serialization' | 'serializedObject' | 'schema', SchemaOptions> {
   const registerSchema = (schema: string) =>
     `document.modelContext.registerTool({${property}: ${schema}})`
 

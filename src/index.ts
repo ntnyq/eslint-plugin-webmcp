@@ -16,7 +16,7 @@ export type {
 /**
  * Plugin metadata and rule registry shared by the generated configs.
  *
- * The native ESLint type assertion bridges the typescript-eslint context types.
+ * The native ESLint type assertion bridges the Oxlint context types.
  * The rules use sourceCode and are exercised against the native ESLint host.
  */
 const plugin = {

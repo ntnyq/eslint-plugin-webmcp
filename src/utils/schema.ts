@@ -1,4 +1,4 @@
-import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
+import type { ESTree, SourceCode } from '@oxlint/plugins'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { ANALYSIS_MAX_DEPTH, ANALYSIS_MAX_NODES, PROFILES } from '../constants'
 import type {
@@ -42,13 +42,13 @@ function getValidator(): Ajv2020 {
 /**
  * Read a schema object whose fields are safe to traverse.
  *
- * @param source ESLint source that supplies scope information.
+ * @param source Source code and scope information from the host.
  * @param node Candidate schema expression.
  * @returns Known object facts when a callable toJSON cannot replace the object.
  */
 function readSchemaObject(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Node,
+  source: SourceCode,
+  node: ESTree.Node,
 ): ObjectFacts | undefined {
   const object = readObject(source, node)
   const serializer = getField(object, 'toJSON')
@@ -80,7 +80,7 @@ interface SchemaVisitor {
   /**
    * Inspect an identifier and the node spelling it.
    */
-  identifier?: (name: string, node: TSESTree.Node) => void
+  identifier?: (name: string, node: ESTree.Node) => void
 }
 
 /**
@@ -91,9 +91,9 @@ interface SchemaVisitor {
  * @returns No value. Invokes the callback for each parameter.
  */
 export function visitParameters(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Node,
-  visit: (name: string, schema: TSESTree.Node) => void,
+  source: SourceCode,
+  node: ESTree.Node,
+  visit: (name: string, schema: ESTree.Node) => void,
 ): void {
   walkSchema(source, node, {
     schema(object, name) {
@@ -138,7 +138,7 @@ export function visitSchemas(
 /**
  * Traverse local subschemas without following references or example data.
  *
- * @param source ESLint source that supplies scope information.
+ * @param source Source code and scope information from the host.
  * @param node Schema expression at the current traversal depth.
  * @param visit Observers for schema nodes and identifiers.
  * @param parameter Name of the current property schema.
@@ -147,8 +147,8 @@ export function visitSchemas(
  * @returns No value. The visitor receives each known parameter definition.
  */
 function walkSchema(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Node,
+  source: SourceCode,
+  node: ESTree.Node,
   visit: SchemaVisitor,
   parameter?: string,
   depth = 0,

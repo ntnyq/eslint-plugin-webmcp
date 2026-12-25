@@ -1,4 +1,4 @@
-import type { TSESTree } from '@typescript-eslint/utils'
+import type { ESTree } from '@oxlint/plugins'
 import { PROFILES } from '../constants'
 import {
   createRule,
@@ -38,27 +38,27 @@ export const noImmediateToolAccess = createRule({
     }
 
     // Group consecutive statements once per block, even with many lookups.
-    const sections = new WeakMap<TSESTree.Node, number>()
+    const sections = new WeakMap<ESTree.Node, number>()
     // Record suspension after the operand has run. An awaited lookup still
     // reads its receiver synchronously.
-    const lastSuspension = new WeakMap<TSESTree.Node, number>()
-    const suspend = (
-      node: TSESTree.AwaitExpression | TSESTree.YieldExpression,
-    ) => {
-      const block = analyzer.source
-        .getAncestors(node)
-        .findLast(
-          ancestor =>
-            ancestor.type === 'BlockStatement' ||
-            ancestor.type === 'Program' ||
-            ancestor.type === 'ArrowFunctionExpression',
-        )
+    const lastSuspension = new WeakMap<ESTree.Node, number>()
+    const suspend = (node: ESTree.AwaitExpression | ESTree.YieldExpression) => {
+      let block = node.parent
+
+      while (
+        block &&
+        block.type !== 'BlockStatement' &&
+        block.type !== 'Program' &&
+        block.type !== 'ArrowFunctionExpression'
+      ) {
+        block = block.parent
+      }
 
       if (block) {
         lastSuspension.set(block, node.range[1])
       }
     }
-    const check = (node: TSESTree.Node) => {
+    const check = (node: ESTree.Node) => {
       const list = analyzer.toolList(node)
 
       if (!list) {

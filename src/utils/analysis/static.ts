@@ -1,4 +1,5 @@
-import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
+import type { ESTree, SourceCode } from '@oxlint/plugins'
+import type { NodeOfType } from 'oxlint-plugin-kit'
 import {
   ANALYSIS_MAX_DEPTH,
   ANALYSIS_MAX_NODES,
@@ -16,16 +17,16 @@ import { getConstInitializer, getKey, isGlobal, unwrap } from './bindings'
 /**
  * Unwrap an expression and follow safe constant aliases within the depth limit.
  *
- * @param source ESLint source that supplies scope information.
+ * @param source Source code and scope information from the host.
  * @param node Expression to resolve.
  * @param depth Number of aliases already followed.
  * @returns The deepest expression that can be resolved safely.
  */
 export function resolveExpression(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Node,
+  source: SourceCode,
+  node: ESTree.Node,
   depth = 0,
-): TSESTree.Node {
+): ESTree.Node {
   const expression = unwrap(node)
 
   if (depth < ANALYSIS_MAX_DEPTH && expression.type === 'Identifier') {
@@ -42,15 +43,15 @@ export function resolveExpression(
 /**
  * Collect known fields from an object literal and supported spreads.
  *
- * @param source ESLint source that supplies scope information.
+ * @param source Source code and scope information from the host.
  * @param node Candidate dictionary expression, when present.
  * @param depth Current depth of spread traversal.
  * @returns The known field map and its completeness, or undefined if
  *   unreadable.
  */
 export function readObject(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Node | undefined,
+  source: SourceCode,
+  node: ESTree.Node | undefined,
   depth = 0,
 ): ObjectFacts | undefined {
   if (!node || depth > ANALYSIS_MAX_DEPTH) {
@@ -66,7 +67,7 @@ export function readObject(
     return undefined
   }
 
-  const properties = new Map<string, TSESTree.Property>()
+  const properties = new Map<string, NodeOfType<'Property'>>()
   let complete = true
 
   for (const property of expression.properties) {
@@ -124,15 +125,15 @@ export function getField(
 /**
  * Read a static value from supported syntax without evaluating user code.
  *
- * @param source ESLint source that supplies scope information.
+ * @param source Source code and scope information from the host.
  * @param node Expression to read, when present.
  * @param depth Current depth of value traversal.
  * @param budget Shared allowance for visiting value nodes.
  * @returns A known value or an unknown fact.
  */
 export function readValue(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Node | undefined,
+  source: SourceCode,
+  node: ESTree.Node | undefined,
   depth = 0,
   budget?: AnalysisBudget,
 ): ValueFact {
@@ -236,14 +237,14 @@ export function readValue(
 /**
  * Read a statically known string from an expression.
  *
- * @param source ESLint source that supplies scope information.
+ * @param source Source code and scope information from the host.
  * @param node Expression that may supply a string.
  * @returns The known string, or undefined if the expression cannot be read as a
  *   string.
  */
 export function readString(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Node | undefined,
+  source: SourceCode,
+  node: ESTree.Node | undefined,
 ): string | undefined {
   const fact = readValue(source, node)
 
@@ -255,13 +256,13 @@ export function readString(
 /**
  * Identify supported expression forms whose values cannot be called.
  *
- * @param source ESLint source that supplies scope information.
+ * @param source Source code and scope information from the host.
  * @param node Value expression to inspect.
  * @returns Whether the expression is known to be non-callable.
  */
 export function isDefinitelyNonCallable(
-  source: TSESLint.SourceCode,
-  node: TSESTree.Node,
+  source: SourceCode,
+  node: ESTree.Node,
 ): boolean {
   const expression = resolveExpression(source, node)
 
