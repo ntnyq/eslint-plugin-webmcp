@@ -1,6 +1,6 @@
 {
   "name": "eslint-plugin-webmcp",
-  "version": "0.0.5",
+  "version": "0.1.0",
   "description": "Conservative ESLint and Oxlint rules for versioned browser WebMCP APIs",
   "keywords": [
     "eslint",
