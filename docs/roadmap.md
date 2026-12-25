@@ -1,6 +1,6 @@
 # Implementation scope and remaining design
 
-The plugin implements [30 rules](rules.md). Of the 46 original candidates, 27 are implemented. The additional rules cover output schemas, browser agent metadata and event handler placement.
+The plugin implements [41 rules](rules.md). Of the 46 original candidates, 27 are implemented. The additional rules cover output schemas, browser agent metadata event handlers, ToolSource discovery, result serialization, composition and metadata limits.
 
 The remaining 19 candidates are deferred.
 
@@ -15,4 +15,4 @@ The remaining 19 candidates are deferred.
 
 Before adding declarative rules, implement and verify separate HTML, JSX and Vue adapters against a dated Chrome implementation, with a separate opt-in configuration. The draft removed its declarative API placeholder on 2026-10-08 ([upstream PR #338](https://github.com/webmachinelearning/webmcp/pull/338)); Chrome still documents the feature. Declarative rules must not be presented as a shared draft requirement. Before adding type-based rules, define an explicit type-checked preset and require parser services. The current lifecycle and discovery checks follow the [static analysis contract](analysis.md). Extending them across branches or asynchronous callbacks requires additional control-flow analysis.
 
-Future improvements to existing rules can include safely analyzing shared immutable definitions, bound registration calls, signal cancellation in straight-line code and additional wrapper import forms. These must add false-positive regression tests before broadening the default presets.
+Future improvements to existing rules can include safely analyzing shared immutable definitions, bound registration calls, registration signal cancellation in straight-line code and additional wrapper import forms. These must add false-positive regression tests before broadening the default presets.

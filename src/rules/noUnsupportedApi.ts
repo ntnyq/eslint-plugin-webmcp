@@ -1,5 +1,11 @@
 import { LEGACY_METHODS, PROFILES } from '../constants'
-import { createRule, getAnalyzer, globalName, isNativeMethod } from '../utils'
+import {
+  createRule,
+  getAnalyzer,
+  getKey,
+  globalName,
+  isNativeMethod,
+} from '../utils'
 
 /**
  * Report legacy entry points and methods called on the wrong receiver.
@@ -31,6 +37,56 @@ export const noUnsupportedApi = createRule({
     const source = PROFILES[target].toolSourceEvents
 
     return {
+      MemberExpression(node) {
+        if (
+          !source ||
+          getKey(node) !== 'modelContext' ||
+          analyzer.getReceiver(node) !== 'document'
+        ) {
+          return
+        }
+
+        const { parent } = node
+
+        // Calls and event handler writes have more specific migration guidance.
+        if (parent.type === 'MemberExpression' && parent.object === node) {
+          return
+        }
+
+        if (
+          parent.type === 'VariableDeclarator' &&
+          analyzer.source.getDeclaredVariables(parent).some(variable =>
+            variable.references.some(ref => {
+              if (!ref.isRead()) {
+                return false
+              }
+
+              const use = ref.identifier.parent
+
+              if (parent.id.type === 'Identifier') {
+                return (
+                  use.type === 'MemberExpression' &&
+                  use.object === ref.identifier
+                )
+              }
+
+              return (
+                use.type === 'CallExpression' &&
+                use.callee === ref.identifier &&
+                analyzer.identify(use)?.receiver === 'document'
+              )
+            }),
+          )
+        ) {
+          return
+        }
+
+        context.report({
+          node,
+          messageId: 'removedInterface',
+          data: { name: 'document.modelContext', target },
+        })
+      },
       NewExpression(node) {
         if (!source) {
           return

@@ -128,3 +128,27 @@ createRuleTester('draft-2026-12-24').run(
     ],
   },
 )
+
+createRuleTester('latest').run(
+  'concrete annotations',
+  rules['require-explicit-annotations'],
+  {
+    valid: [
+      {
+        code: "toolManager.registerTool({naturalLanguageProperties:{annotations:{effectHint:'unknown'}}})",
+        options: [{ fields: ['effectHint'] }],
+      },
+      {
+        code: 'toolManager.registerTool({naturalLanguageProperties:{annotations:{effectHint:dynamic}}})',
+        options: [{ allowUnknown: false, fields: ['effectHint'] }],
+      },
+    ],
+    invalid: [
+      {
+        code: "toolManager.registerTool({naturalLanguageProperties:{annotations:{effectHint:'unknown'}}})",
+        options: [{ fields: ['effectHint'], allowUnknown: false }],
+        errors: [{ messageId: 'unknown' }],
+      },
+    ],
+  },
+)

@@ -33,6 +33,8 @@ On December targets, the schema rules and `no-incompatible-execute-arguments` in
 
 The analyzer never calls a serializer. It skips async functions, generators, complex parameters, control flow, dynamic returns and unresolved overrides. The object requirement applies only to the root. Nested serializers remain unknown. Earlier targets skip custom serializers and retain their original execution input checks.
 
+[valid-execute-result](rules/valid-execute-result.md) selects JSON for a known metadata dictionary and structured cloning for absent or explicitly undefined metadata. It inspects expression-bodied arrows, direct returns after local constants and simple self-references, including async callbacks. A JSON callback returning undefined yields null, while a root serializer returning undefined fails. Unknown metadata, unresolved thenables, dynamic serializers and complex control flow are skipped. The rule does not compare values to output schemas.
+
 ## Schema checks
 
 The input and output schema rules share the same validator. Output schemas are checked by November and December targets. Both schemas are required inside a supplied `naturalLanguageProperties` dictionary on the December 18 and 24 drafts. Earlier targets allow omission. Callback results are not inferred or checked against them. Platform mode checks fully statically readable values: a provided primitive/null schema is invalid, and BigInt within a serializable static object causes JSON serialization failure. `undefined` is treated as omission. Dynamic subtrees, cycles, accessors, functions and `toJSON` methods are not executed or fully modeled; unknown schemas are skipped. Arrays are objects at the platform layer.
@@ -45,13 +47,19 @@ On `latest`, the analyzer traces `tool.execute(input, options)` to handles from 
 
 September and October targets and `draft-2026-11-02` inspect `RegisteredTool` dictionaries. Other targets with `executeTool()` require the native `Tool` interface. Literals and object copies are rejected even when their dictionary fields cannot be read. No accessor or spread is executed to reach this conclusion. Safe const aliases and TypeScript wrappers are resolved using the same ownership limits as other values. Unresolved handles and arbitrary calls remain unknown; the argument check skips native branding of unknown objects and handle freshness.
 
+## Discovery lifetime
+
+[no-immediate-tool-access](rules/no-immediate-tool-access.md) checks synchronous lookups in a single statement list. An intervening suspension or control flow ends the check. A delay alone does not establish readiness. [no-stale-tool-list](rules/no-stale-tool-list.md) compares the construction sites of the listener receiver and a captured array. Inline change handlers should read the current array on each event. Copies and unrelated sources are skipped.
+
+[no-preaborted-tool-source-signal](rules/no-preaborted-tool-source-signal.md) recognizes direct aborted signals and simple same-block controller cancellation before construction. [prefer-tool-source-signal](rules/prefer-tool-source-signal.md) checks presence only. Neither rule infers disposal timing.
+
 ## Registration and member writes
 
 [no-duplicate-registration](rules/no-duplicate-registration.md) compares direct registration statements with matching static names within a single statement list. It tracks earlier calls only when no cancellation signal can be supplied. A definition wrapper alone never registers a name. The check keeps separate histories for each block and file.
 
-The four checks in this section follow local const aliases across writes to known event handlers and read-only Tool attributes. Assigning a method or writing an unknown key invalidates the alias. Reassignment of the binding itself, escapes and cross-function alias uses other than captured sources remain unsupported. This separate analysis preserves the alias restrictions for API calls. [no-misplaced-event-handlers](rules/no-misplaced-event-handlers.md) checks known event handler properties. [no-mutating-discovered-tool](rules/no-mutating-discovered-tool.md) uses the discovery patterns above on all native Tool targets and checks only top-level read-only attributes.
+The member checks follow local const aliases across writes to known event handlers and read-only Tool attributes. Assigning a method or writing an unknown key invalidates the alias. Reassignment of the binding itself, escapes and cross-function alias uses other than captured sources remain unsupported. This separate analysis preserves the alias restrictions for API calls. [no-misplaced-event-handlers](rules/no-misplaced-event-handlers.md) checks known event handler properties. [no-mutating-discovered-tool](rules/no-mutating-discovered-tool.md) uses the discovery patterns above on all native Tool targets and checks only top-level read-only attributes.
 
-[prefer-execution-signal](rules/prefer-execution-signal.md) checks target-specific execution options. Both signal checks distinguish a known omission from dynamic options or a spread that could supply a signal.
+[prefer-execution-signal](rules/prefer-execution-signal.md) checks target-specific execution options. Signal presence checks distinguish a known omission from dynamic options or a spread that could supply a signal.
 
 ## Performance and safety
 

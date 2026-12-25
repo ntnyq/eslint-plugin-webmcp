@@ -1,13 +1,20 @@
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { ANALYSIS_MAX_DEPTH, ANALYSIS_MAX_NODES, PROFILES } from '../constants'
-import type { AnalysisBudget, ObjectFacts, SchemaOptions } from '../types'
+import type {
+  AnalysisBudget,
+  ApiCall,
+  ObjectFacts,
+  SchemaOptions,
+} from '../types'
 import { getDefinitionProperty } from './analysis/api'
+import type { ApiAnalyzer } from './analysis/api'
 import { readJsonObject } from './analysis/json'
 import {
   getField,
   isDefinitelyNonCallable,
   readObject,
+  readString,
   resolveExpression,
 } from './analysis/static'
 import { createApiRule } from './createRule'
@@ -59,19 +66,91 @@ function readSchemaObject(
 }
 
 /**
- * Traverse local schema keywords and visit known input parameter definitions.
- *
- * @param source ESLint source that supplies scope information.
- * @param node Schema expression at the current traversal depth.
- * @param visit Callback for each known parameter definition.
- * @param depth Current recursion depth.
- * @param budget Shared allowance for visiting schema nodes.
- * @returns No value. The visitor receives each known parameter definition.
+ * Observers for known schema nodes and identifier occurrences.
+ */
+interface SchemaVisitor {
+  /**
+   * Traverse legacy definitions dictionaries for metadata length checks.
+   */
+  includeDefinitions?: boolean
+  /**
+   * Inspect one schema with its property name when applicable.
+   */
+  schema?: (object: ObjectFacts, parameter?: string) => void
+  /**
+   * Inspect an identifier and the node spelling it.
+   */
+  identifier?: (name: string, node: TSESTree.Node) => void
+}
+
+/**
+ * Visit recognized input parameters using the historical keyword set.
+ * @param source File scope information.
+ * @param node Root input schema.
+ * @param visit Callback for a known parameter.
+ * @returns No value. Invokes the callback for each parameter.
  */
 export function visitParameters(
   source: TSESLint.SourceCode,
   node: TSESTree.Node,
   visit: (name: string, schema: TSESTree.Node) => void,
+): void {
+  walkSchema(source, node, {
+    schema(object, name) {
+      if (name !== undefined) {
+        visit(name, object.node)
+      }
+    },
+  })
+}
+
+/**
+ * Traverse the input and supported output schemas on a definition.
+ * @param call Registration or wrapper invocation.
+ * @param analyzer Current analysis and target.
+ * @param visit Observers for metadata fields.
+ * @returns No value. Invokes observers on supported branches.
+ */
+export function visitSchemas(
+  call: ApiCall,
+  analyzer: ApiAnalyzer,
+  visit: SchemaVisitor,
+): void {
+  const profile = PROFILES[analyzer.settings.target]
+
+  for (const key of ['inputSchema', 'outputSchema']) {
+    if (
+      !(
+        profile.toolManager?.metadataProperties ?? profile.toolProperties
+      ).includes(key)
+    ) {
+      continue
+    }
+
+    const node = getDefinitionProperty(call, key)
+
+    if (node) {
+      walkSchema(analyzer.source, node, { ...visit, includeDefinitions: true })
+    }
+  }
+}
+
+/**
+ * Traverse local subschemas without following references or example data.
+ *
+ * @param source ESLint source that supplies scope information.
+ * @param node Schema expression at the current traversal depth.
+ * @param visit Observers for schema nodes and identifiers.
+ * @param parameter Name of the current property schema.
+ * @param depth Current recursion depth.
+ * @param budget Shared allowance for visiting schema nodes.
+ * @returns No value. The visitor receives each known parameter definition.
+ */
+function walkSchema(
+  source: TSESLint.SourceCode,
+  node: TSESTree.Node,
+  visit: SchemaVisitor,
+  parameter?: string,
   depth = 0,
   budget?: AnalysisBudget,
 ): void {
@@ -87,19 +166,32 @@ export function visitParameters(
     return
   }
 
+  visit.schema?.(object, parameter)
+
   for (const [key, property] of object.properties) {
     if (
-      ['properties', '$defs', 'patternProperties', 'dependentSchemas'].includes(
-        key,
-      )
+      [
+        'properties',
+        '$defs',
+        ...(visit.includeDefinitions ? ['definitions'] : []),
+        'patternProperties',
+        'dependentSchemas',
+      ].includes(key)
     ) {
       for (const [name, child] of readSchemaObject(source, property.value)
         ?.properties ?? []) {
-        if (key === 'properties' && readSchemaObject(source, child.value)) {
-          visit(name, child.value)
+        if (['properties', 'definitions', '$defs'].includes(key)) {
+          visit.identifier?.(name, child.key)
         }
 
-        visitParameters(source, child.value, visit, depth + 1, remaining)
+        walkSchema(
+          source,
+          child.value,
+          visit,
+          key === 'properties' ? name : undefined,
+          depth + 1,
+          remaining,
+        )
       }
     } else if (
       [
@@ -115,14 +207,30 @@ export function visitParameters(
         'unevaluatedItems',
       ].includes(key)
     ) {
-      visitParameters(source, property.value, visit, depth + 1, remaining)
+      walkSchema(source, property.value, visit, undefined, depth + 1, remaining)
+    } else if (key === 'required' && visit.identifier) {
+      const array = resolveExpression(source, property.value)
+
+      if (array.type === 'ArrayExpression') {
+        for (const entry of array.elements) {
+          if (!entry || entry.type === 'SpreadElement') {
+            continue
+          }
+
+          const name = readString(source, entry)
+
+          if (name !== undefined) {
+            visit.identifier(name, entry)
+          }
+        }
+      }
     } else if (['allOf', 'anyOf', 'oneOf', 'prefixItems'].includes(key)) {
       const array = resolveExpression(source, property.value)
       const elements = array.type === 'ArrayExpression' ? array.elements : []
 
       for (const child of elements) {
         if (child && child.type !== 'SpreadElement') {
-          visitParameters(source, child, visit, depth + 1, remaining)
+          walkSchema(source, child, visit, undefined, depth + 1, remaining)
         }
       }
     }

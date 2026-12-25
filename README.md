@@ -4,7 +4,7 @@
 [![NPM VERSION](https://img.shields.io/npm/v/eslint-plugin-webmcp.svg)](https://www.npmjs.com/package/eslint-plugin-webmcp)
 [![LICENSE](https://img.shields.io/github/license/ntnyq/eslint-plugin-webmcp.svg)](https://github.com/ntnyq/eslint-plugin-webmcp/blob/main/LICENSE)
 
-Conservative ESLint rules for browser WebMCP tool definitions and consumers. Includes **30 rules**, `recommended` and `strict` Flat Config presets, dated API snapshots and two target aliases.
+Conservative ESLint rules for browser WebMCP tool definitions and consumers. Includes **41 rules**, `recommended` and `strict` Flat Config presets, dated API snapshots and two target aliases.
 
 Requires ESLint 9 or 10 and Node.js `^22.13.0 || >=24.0.0`. ESM only. This initial implementation covers imperative JavaScript and TypeScript; it does not lint HTML or Vue templates.
 
@@ -117,9 +117,11 @@ December targets check that `inputSchema` and `outputSchema` serialize to a JSON
 
 `strict` adds warnings for duplicate registrations and misplaced event handlers alongside its metadata, option, origin and description checks. These warnings follow the selected [API target](docs/targets.md). See [upgrading presets](docs/targets.md#upgrading-presets) to retain previous diagnostics for legacy files.
 
-Execution signals, naming conventions, titles, length budgets and explicit hint requirements remain opt-in.
+On the December 24 target, both presets check construction, frozen lists, pre-aborted discovery signals and [execute result serialization](docs/rules/valid-execute-result.md). Strict also warns about [immediate access](docs/rules/no-immediate-tool-access.md), [captured lists](docs/rules/no-stale-tool-list.md) and [ineffective composition options](docs/rules/no-ineffective-composition-options.md).
 
-See the [complete rule table](docs/rules.md) for all 30 rules, defaults, examples and options. No rule automatically changes names, descriptions, callbacks, origins or registration lifetimes.
+Requiring discovery and execution signals, naming conventions, titles, length budgets and explicit hint values remains opt-in.
+
+See the [complete rule table](docs/rules.md) for all 41 rules, defaults, examples and options. No rule automatically changes names, descriptions, callbacks, origins or registration lifetimes.
 
 ```js
 import webmcp from 'eslint-plugin-webmcp'
@@ -129,6 +131,10 @@ export default [
   {
     rules: {
       'webmcp/prefer-execution-signal': 'warn',
+      'webmcp/prefer-tool-source-signal': 'warn',
+      'webmcp/max-title-length': 'warn',
+      'webmcp/max-schema-identifier-length': 'warn',
+      'webmcp/max-description-length': ['warn', { tool: 750, schema: 500 }],
       'webmcp/valid-input-schema': [
         'error',
         { mode: 'json-schema', dialect: '2020-12' },
@@ -147,7 +153,10 @@ export default [
       ],
       'webmcp/require-explicit-annotations': [
         'warn',
-        { fields: ['effectHint', 'outputTrustHint', 'audienceHint'] },
+        {
+          fields: ['effectHint', 'outputTrustHint', 'audienceHint'],
+          allowUnknown: false,
+        },
       ],
     },
   },

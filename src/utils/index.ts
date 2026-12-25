@@ -12,11 +12,16 @@ export {
   getKey,
   getVariable,
   globalName,
+  statementOf,
   isGlobal,
   isWriteTarget,
   unwrap,
 } from './analysis/bindings'
-export { readJsonObject } from './analysis/json'
+export {
+  readJsonObject,
+  readToJsonResult,
+  containsBigInt,
+} from './analysis/json'
 export {
   getField,
   isDefinitelyNonCallable,
@@ -28,6 +33,6 @@ export {
 export { createFlatConfig } from './config'
 export { createApiRule, createRule, stringListOption } from './createRule'
 export { getOriginEntries, getOrigins, parseOrigin } from './origins'
-export { createSchemaRule, visitParameters } from './schema'
+export { createSchemaRule, visitParameters, visitSchemas } from './schema'
 export { resolveSettings, resolveTarget } from './settings'
 export { isValidToolName } from './toolName'

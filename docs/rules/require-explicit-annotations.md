@@ -6,6 +6,8 @@ Recommended: **—**. Strict: **—**. No automatic fix.
 
 The default policy requires all three enum hints on the December 24 draft and `readOnlyHint` and `consequentialHint` on historical targets. The `fields` option accepts all [supported hints](valid-annotations.md), including `debugging`. Unsupported fields, unresolved spreads and dynamic values are skipped. Missing and undefined values are reported.
 
+Set `allowUnknown: false` to require a concrete value for each selected enum hint. The default is `true`. This option leaves historical boolean hints unchanged and skips dynamic expressions.
+
 On the default target, this policy applies only inside a supplied `naturalLanguageProperties` dictionary.
 
 ## Incorrect
@@ -38,6 +40,7 @@ Examples focus on this rule; other enabled rules can require additional tool fie
 'webmcp/require-explicit-annotations': [
   "warn",
   {
+    "allowUnknown": true,
     "fields": [
       "readOnlyHint",
       "consequentialHint",

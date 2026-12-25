@@ -67,3 +67,23 @@ tester.run(
     ],
   },
 )
+
+createRuleTester('latest').run(
+  'schema descriptions',
+  rules['max-description-length'],
+  {
+    valid: [
+      {
+        code: "toolManager.registerTool({naturalLanguageProperties:{inputSchema:{description:'😀😀'},outputSchema:{toJSON:serialize,description:'long'}}})",
+        options: [{ schema: 2 }],
+      },
+    ],
+    invalid: [
+      {
+        code: "toolManager.registerTool({naturalLanguageProperties:{inputSchema:{description:'root'},outputSchema:{anyOf:[{properties:{foo:{description:'long'}}}]}}})",
+        options: [{ schema: 3 }],
+        errors: [{ messageId: 'long' }, { messageId: 'long' }],
+      },
+    ],
+  },
+)

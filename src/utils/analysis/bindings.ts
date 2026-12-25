@@ -446,3 +446,43 @@ export function globalName(
 
   return undefined
 }
+
+/**
+ * Locate the statement directly containing a synchronous expression.
+ * @param node Expression being evaluated.
+ * @returns Statement with a linear position in a block or program.
+ */
+export function statementOf(node: TSESTree.Node): TSESTree.Node | undefined {
+  let current = node
+
+  while (current.parent) {
+    const parent: TSESTree.Node = current.parent
+
+    if (parent.type === 'BlockStatement' || parent.type === 'Program') {
+      return current
+    }
+
+    if (
+      [
+        'ArrowFunctionExpression',
+        'FunctionExpression',
+        'FunctionDeclaration',
+        'ConditionalExpression',
+        'LogicalExpression',
+        'ClassBody',
+        'IfStatement',
+        'WhileStatement',
+        'ForStatement',
+        'ForOfStatement',
+        'DoWhileStatement',
+        'SwitchStatement',
+      ].includes(parent.type)
+    ) {
+      return undefined
+    }
+
+    current = parent
+  }
+
+  return undefined
+}

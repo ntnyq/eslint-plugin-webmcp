@@ -6,6 +6,8 @@ Recommended: **—**. Strict: **—**. No automatic fix.
 
 Optional code-point budgets, defaulting to tool 500 and parameter 150. These are configurable authoring limits, not browser or token limits. unit accepts codePoint. Surrogate pairs count as one code point. Parameter checks skip schema branches that could be replaced by a `toJSON` serializer, while unaffected siblings are checked. No text is truncated.
 
+Set `{ tool: 750, schema: 500 }` to follow the December 24 recommendations. When supplied, `schema` replaces the input-only `parameter` limit and covers every visited description in input and supported output schemas, including roots, properties, definitions and alternatives. Omitting `schema` preserves the original parameter policy.
+
 ## Incorrect
 
 ```js

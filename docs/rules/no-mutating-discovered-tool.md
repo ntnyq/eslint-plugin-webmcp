@@ -4,7 +4,7 @@ Keep the read-only attributes of discovered native tools intact.
 
 Recommended: **error**. Strict: **error**. No automatic fix.
 
-The rule checks assignments, updates, deletions, destructuring targets and loop targets on handles traced to `ToolSource.tools` or an awaited `document.modelContext.getTools()` call. It also checks writes to `ToolSource.tools` and `ToolSource.source`. On handles it covers `name`, `title`, `description`, `origin`, `inputSchema`, `outputSchema` and `annotations`. The registering window is exposed as `window` on `chrome-2026-11-07` and `source` on later native targets.
+The rule checks assignments, updates, deletions, destructuring targets and loop targets on handles traced to `ToolSource.tools` or an awaited `document.modelContext.getTools()` call. [no-mutating-tool-source](no-mutating-tool-source.md) checks writes to `ToolSource.tools` and `ToolSource.source`. On handles it covers `name`, `title`, `description`, `origin`, `inputSchema`, `outputSchema` and `annotations`. The registering window is exposed as `window` on `chrome-2026-11-07` and `source` on later native targets.
 
 Targets returning `RegisteredTool` dictionaries are skipped. The check is shallow. Nested schema changes, local copies, methods, custom properties and unresolved handles are outside its scope.
 

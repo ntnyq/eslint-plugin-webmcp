@@ -6,6 +6,7 @@ import {
   readObject,
   readString,
   visitParameters,
+  visitSchemas,
 } from '../utils'
 
 /**
@@ -25,6 +26,7 @@ export const maxDescriptionLength = createApiRule<
       type: 'object',
       properties: {
         tool: { type: 'integer', minimum: 1 },
+        schema: { type: 'integer', minimum: 1 },
         parameter: { type: 'integer', minimum: 1 },
         unit: {
           type: 'string',
@@ -72,6 +74,18 @@ export const maxDescriptionLength = createApiRule<
       call.metadata?.properties.get('description')?.value,
       options.tool ?? DEFAULT_DESCRIPTION_LENGTH_OPTIONS.tool,
     )
+    const limit = options.schema
+
+    if (limit !== undefined) {
+      visitSchemas(call, analyzer, {
+        schema(object) {
+          reportDescription(object.properties.get('description')?.value, limit)
+        },
+      })
+
+      return
+    }
+
     const schema = call.metadata?.properties.get('inputSchema')?.value
 
     if (schema) {

@@ -34,7 +34,9 @@ source.addEventListener('change', () => {
 })
 ```
 
-The `tool-composition` permissions policy, document lifetime, callback results and `ToolExecutionError` propagation are runtime concerns. The draft's [metadata length recommendations](https://webmachinelearning.github.io/webmcp/#mitigation-restrict-input-lengths) are advisory. To apply the tool and parameter description recommendations, configure [max-description-length](rules/max-description-length.md) with `{ tool: 750, parameter: 500 }`.
+The `tool-composition` permissions policy, document lifetime and `ToolExecutionError` propagation are runtime concerns. The draft's [metadata length recommendations](https://webmachinelearning.github.io/webmcp/#mitigation-restrict-input-lengths) are advisory. Enable [max-title-length](rules/max-title-length.md) and [max-schema-identifier-length](rules/max-schema-identifier-length.md) for the 128 code point recommendations. Configure [max-description-length](rules/max-description-length.md) with `{ tool: 750, schema: 500 }` for tool and schema descriptions.
+
+Both presets now check [execute results](rules/valid-execute-result.md) on the December 24 target. The [constructor rule](rules/no-unconstructible-webmcp-objects.md) also applies to older targets that expose native Tool or ToolManager interfaces. To preserve earlier preset diagnostics on those targets, override `webmcp/no-unconstructible-webmcp-objects` with `'off'` for the same files.
 
 ## draft-2026-12-18
 

@@ -9,7 +9,7 @@ import { getField, readObject, readValue, resolveExpression } from './static'
  * @param value Statically reconstructed value to inspect.
  * @returns Whether the value or any nested entry is a BigInt.
  */
-function containsBigInt(value: StaticValue): boolean {
+export function containsBigInt(value: StaticValue): boolean {
   if (typeof value === 'bigint') {
     return true
   }
@@ -29,7 +29,7 @@ function containsBigInt(value: StaticValue): boolean {
  * @param node Schema or execution input expression.
  * @returns The replacement value when a synchronous return is statically known.
  */
-function readToJsonResult(
+export function readToJsonResult(
   source: TSESLint.SourceCode,
   node: TSESTree.Node,
 ): ValueFact {

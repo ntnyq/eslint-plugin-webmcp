@@ -13,6 +13,11 @@ export interface DescriptionLengthOptions {
   parameter?: number
 
   /**
+   * Optional limit for all schema descriptions, including output schemas.
+   */
+  schema?: number
+
+  /**
    * Unit used to measure description length.
    */
   unit?: 'codePoint'

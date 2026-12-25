@@ -1,6 +1,6 @@
 # Rules
 
-30 implemented rules. `strict` includes all recommended rules. A dash means disabled by that preset.
+41 implemented rules. `strict` includes all recommended rules. A dash means disabled by that preset.
 
 | Rule                                                                                | Recommended | Strict | Purpose                                                                     |
 | ----------------------------------------------------------------------------------- | ----------- | ------ | --------------------------------------------------------------------------- |
@@ -34,3 +34,14 @@
 | [no-misplaced-event-handlers](rules/no-misplaced-event-handlers.md)                 | —           | warn   | Assign WebMCP handler properties to the correct receiver.                   |
 | [no-mutating-discovered-tool](rules/no-mutating-discovered-tool.md)                 | error       | error  | Keep native Tool attributes read-only.                                      |
 | [prefer-execution-signal](rules/prefer-execution-signal.md)                         | —           | —      | Supply an AbortSignal when executing a tool.                                |
+| [valid-tool-source](rules/valid-tool-source.md)                                     | error       | error  | Construct ToolSource with a window.                                         |
+| [no-immediate-tool-access](rules/no-immediate-tool-access.md)                       | —           | warn   | Wait for discovery before accessing tools.                                  |
+| [no-mutating-tool-source](rules/no-mutating-tool-source.md)                         | error       | error  | Preserve read-only attributes and frozen lists.                             |
+| [no-preaborted-tool-source-signal](rules/no-preaborted-tool-source-signal.md)       | error       | error  | Start discovery with a live signal.                                         |
+| [no-unconstructible-webmcp-objects](rules/no-unconstructible-webmcp-objects.md)     | error       | error  | Use browser-provided WebMCP instances.                                      |
+| [no-stale-tool-list](rules/no-stale-tool-list.md)                                   | —           | warn   | Read fresh lists in change handlers.                                        |
+| [valid-execute-result](rules/valid-execute-result.md)                               | error       | error  | Check serialization of execute results.                                     |
+| [prefer-tool-source-signal](rules/prefer-tool-source-signal.md)                     | —           | —      | Provide a discovery cancellation signal.                                    |
+| [no-ineffective-composition-options](rules/no-ineffective-composition-options.md)   | —           | warn   | Reserve ancestor composition for agent tools.                               |
+| [max-title-length](rules/max-title-length.md)                                       | —           | —      | Limit tool and schema titles.                                               |
+| [max-schema-identifier-length](rules/max-schema-identifier-length.md)               | —           | —      | Limit schema identifier lengths.                                            |

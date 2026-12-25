@@ -61,6 +61,18 @@ createRuleTester('draft-2026-12-24').run(
     ],
     invalid: [
       {
+        code: 'const {getTools}=document.modelContext;getTools()',
+        errors: [{ messageId: 'moved' }],
+      },
+      {
+        code: 'const context=document.modelContext',
+        errors: [{ messageId: 'removedInterface' }],
+      },
+      {
+        code: 'const context=document.modelContext;context.getTools()',
+        errors: [{ messageId: 'moved' }],
+      },
+      {
         code: legacyEvents,
         errors: [
           { messageId: 'removedInterface' },

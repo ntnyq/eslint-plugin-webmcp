@@ -2,6 +2,7 @@ import parser from '@typescript-eslint/parser'
 import { Linter } from 'eslint'
 import { describe, expect, it } from 'vitest'
 import plugin, { createConfig } from '../src'
+import { targets } from './fixtures/profiles'
 
 function lint(code: string, config: Linter.Config = plugin.configs.strict) {
   return new Linter()
@@ -9,6 +10,7 @@ function lint(code: string, config: Linter.Config = plugin.configs.strict) {
     .map(({ ruleId, messageId }) => [ruleId, messageId])
 }
 
+const early = ['webmcp/no-immediate-tool-access', 'early']
 const input = ['webmcp/no-incompatible-execute-arguments', 'object']
 const origin = ['webmcp/valid-origin-list', 'url']
 const option = ['webmcp/no-unknown-api-options', 'unknown']
@@ -16,6 +18,33 @@ const signal = ['webmcp/valid-abort-signal', 'invalid']
 const event = ['webmcp/no-unknown-model-context-events', 'unknown']
 
 describe('draft-2026-12-24', () => {
+  it.each([
+    ...targets.map(({ target }) => target),
+    'draft-2026-12-18' as const,
+  ])('keeps ToolSource diagnostics off on %s', target => {
+    const code = `const source = new ToolSource(document, {signal: AbortSignal.abort()})
+      const list = source.tools
+      list[0].execute(false)
+      list.push(tool)
+      source.onchange = () => render(list)
+      new ToolSource()
+      new ToolExecutionError()`
+
+    for (const preset of ['recommended', 'strict'] as const) {
+      const config = createConfig({ target, preset })
+
+      expect(
+        lint(code, {
+          ...config,
+          rules: {
+            ...config.rules,
+            'webmcp/prefer-tool-source-signal': 'warn',
+          },
+        }),
+      ).toStrictEqual([])
+    }
+  })
+
   it('checks constructor arguments, static options and the two registration lists independently', () => {
     expect(
       lint(`
@@ -26,7 +55,7 @@ describe('draft-2026-12-24', () => {
       toolManager.registerTool(tool, { exposedToOrigins:false, composedUnderAncestorOrigins:['/'] })
     `),
     ).toStrictEqual([
-      ['webmcp/require-api-arguments', 'source'],
+      ['webmcp/valid-tool-source', 'window'],
       origin,
       signal,
       option,
@@ -72,6 +101,7 @@ describe('draft-2026-12-24', () => {
     ).toStrictEqual([
       input,
       signal,
+      early,
       input,
       input,
       input,
@@ -88,7 +118,7 @@ describe('draft-2026-12-24', () => {
       const [tool] = handles
       tool.execute('text')
     `),
-    ).toStrictEqual([input, input])
+    ).toStrictEqual([early, input, early, input])
   })
 
   it('recognizes renamed global constructors and skips destructuring defaults', () => {
@@ -134,8 +164,9 @@ describe('draft-2026-12-24', () => {
       source.tools[0].name = 'other'
     `),
     ).toStrictEqual([
-      ['webmcp/no-mutating-discovered-tool', 'sourceReadonly'],
-      ['webmcp/no-mutating-discovered-tool', 'sourceReadonly'],
+      ['webmcp/no-mutating-tool-source', 'readonly'],
+      ['webmcp/no-mutating-tool-source', 'readonly'],
+      early,
       ['webmcp/no-mutating-discovered-tool', 'readonly'],
     ])
   })
@@ -201,6 +232,7 @@ describe('draft-2026-12-24', () => {
       }})
     `),
     ).toStrictEqual([
+      early,
       ['webmcp/no-incompatible-execute-arguments', 'serializedObject'],
       ['webmcp/no-incompatible-execute-arguments', 'serialization'],
       ['webmcp/valid-input-schema', 'serialization'],

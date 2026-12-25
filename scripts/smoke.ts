@@ -197,10 +197,11 @@ assert.deepEqual(
   [
     ['webmcp/no-duplicate-registration', 1],
     ['webmcp/no-misplaced-event-handlers', 1],
+    ['webmcp/no-immediate-tool-access', 1],
     ['webmcp/no-mutating-discovered-tool', 2],
   ],
 )
-assert.equal(Object.keys(plugin.rules).length, 30)
+assert.equal(Object.keys(plugin.rules).length, 41)
 console.log(
-  'Built package: 30 rules, JS/TS Flat Config and all twelve targets verified.',
+  'Built package: 41 rules, JS/TS Flat Config and all twelve targets verified.',
 )

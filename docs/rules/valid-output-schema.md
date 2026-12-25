@@ -14,7 +14,7 @@ On December targets, a simple root `toJSON()` must return a value that serialize
 
 In JSON Schema mode, a provided non-string `$schema` is invalid and cannot bypass validation as another dialect. `$schema: undefined` is omitted from JSON, so the configured 2020-12 dialect applies. Other string dialect declarations remain skipped.
 
-Callback return values are not analyzed or validated against the schema. This rule does not require an MCP response envelope, output descriptions or an output schema.
+The separate [valid-execute-result](valid-execute-result.md) rule checks serialization. Neither rule compares callback results with the schema. This rule does not require an MCP response envelope, output descriptions or an output schema.
 
 ## Incorrect
 

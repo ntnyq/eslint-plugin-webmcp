@@ -15,22 +15,23 @@ import {
 /**
  * Check that configured annotation fields supported by the target are present.
  */
-export const requireExplicitAnnotations = createApiRule({
+export const requireExplicitAnnotations = createApiRule<
+  [{ fields?: string[]; allowUnknown?: boolean }],
+  'missing' | 'unknown'
+>({
   name: 'require-explicit-annotations',
   description: 'Require explicit evaluation of configured tool hints.',
   type: 'suggestion',
   defaultOptions: [
     {
-      fields: [
-        ...DEFAULT_EXPLICIT_ANNOTATION_FIELDS,
-        ...Object.keys(ANNOTATION_VALUES),
-      ],
+      allowUnknown: true,
     },
   ],
   schema: [
     {
       type: 'object',
       properties: {
+        allowUnknown: { type: 'boolean' },
         fields: {
           type: 'array',
           items: {
@@ -45,6 +46,7 @@ export const requireExplicitAnnotations = createApiRule({
     },
   ],
   messages: {
+    unknown: 'Choose a specific value for "{{name}}" instead of "unknown".',
     missing: 'Explicitly evaluate the "{{name}}" annotation for this tool.',
   },
   check(call, analyzer, context, [options]) {
@@ -61,9 +63,13 @@ export const requireExplicitAnnotations = createApiRule({
       field.kind === 'known'
         ? readValue(analyzer.source, field.node)
         : undefined
-    const fields = options.fields.filter(name =>
-      PROFILES[analyzer.settings.target].annotations.includes(name),
-    )
+    const profile = PROFILES[analyzer.settings.target]
+    const fields = (
+      options.fields ?? [
+        ...DEFAULT_EXPLICIT_ANNOTATION_FIELDS,
+        ...Object.keys(ANNOTATION_VALUES),
+      ]
+    ).filter(name => profile.annotations.includes(name))
 
     for (const name of fields) {
       const annotation = getField(object, name)
@@ -71,6 +77,20 @@ export const requireExplicitAnnotations = createApiRule({
         annotation.kind === 'known'
           ? readValue(analyzer.source, annotation.node)
           : undefined
+
+      if (
+        options.allowUnknown === false &&
+        profile.annotationValues?.[name] &&
+        annotation.kind === 'known' &&
+        hint?.kind === 'known' &&
+        hint.value === 'unknown'
+      ) {
+        context.report({
+          node: annotation.node,
+          messageId: 'unknown',
+          data: { name },
+        })
+      }
 
       if (
         field.kind === 'missing' ||
