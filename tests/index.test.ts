@@ -292,7 +292,14 @@ describe('public plugin and config', () => {
     for (const rule of Object.values(rules)) {
       expect(rule.meta.fixable).toBeUndefined()
       expect(rule.meta.hasSuggestions).toBeUndefined()
-      expect(rule.meta.docs?.url).toMatch(/\/docs\/rules\//u)
+    }
+  })
+
+  it('links each rule to its documentation page', () => {
+    for (const [name, rule] of Object.entries(rules)) {
+      expect(rule.meta.docs?.url).toBe(
+        `https://webmcp-plugin.ntnyq.dev/rules/${name}`,
+      )
     }
   })
 

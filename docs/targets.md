@@ -13,6 +13,25 @@ Both presets, `createConfig()` and manually enabled rules default to `latest`. Y
 
 The installed plugin resolves each alias locally. Generated config names and settings show the resolved date. Upgrading the plugin can advance either alias independently. Pin a dated target to keep the same API contract.
 
+## Snapshot comparison
+
+| Target                        | Execution                        | Input              | `outputSchema`       | `waitForToolsUntil` checks |
+| ----------------------------- | -------------------------------- | ------------------ | -------------------- | -------------------------- |
+| `draft-2026-12-24` (`latest`) | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
+| `draft-2026-12-18`            | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
+| `draft-2026-12-10`            | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
+| `chrome-2026-12-13`           | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
+| `draft-2026-11-24`            | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
+| `chrome-2026-11-26`           | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
+| `draft-2026-11-02`            | `executeTool` with dictionary    | Optional object    | Optional             | —                          |
+| `chrome-2026-11-07`           | `executeTool` with native handle | Optional object    | Optional             | —                          |
+| `draft-2026-10-13`            | `executeTool` with dictionary    | Optional object    | Unsupported          | —                          |
+| `chrome-2026-10-14`           | `executeTool` with dictionary    | Optional object    | Unsupported          | —                          |
+| `draft-2026-09-04`            | `executeTool` with dictionary    | Optional object    | Unsupported          | —                          |
+| `chrome-2026-09-01`           | `executeTool` with dictionary    | Required JSON text | Unsupported          | —                          |
+
+All snapshots use Promise-based registration and `options.signal` for unregistration. The default uses the `change` event on `ToolSource`. October through December 18 targets also support `annotations.debugging`, `toolactivated` and `toolcancel`. Optional object input defaults to `{}`. Chrome profiles are backed by fixed Chromium development commits; they do not claim that every Chrome release implements those snapshots.
+
 ## draft-2026-12-24
 
 The [December 24 community group draft](https://github.com/webmachinelearning/webmcp/blob/33c77fa7c2a20c1fec95dfae0eb287041d5b7980/index.bs) replaces document-based discovery. Registration and readiness still use `window.toolManager`. Discover tools through `new ToolSource(window).tools` and listen for `change` on the source. Call `execute()` on a discovered tool. To retain `document.modelContext.getTools()`, pin `draft-2026-12-18`.
@@ -159,7 +178,7 @@ Registration supports optional `outputSchema`, with the same checked schema boun
 
 The consumer contract differs: `getTools()` returns native `Tool` objects, and `executeTool()` requires one of these handles. A complete hand-written dictionary or `{ ...tool }` is insufficient because it lacks the native identity. `valid-registered-tool` rejects provably incompatible literals and copies instead of requiring dictionary fields. Unknown values are skipped; the plugin does not prove discovery provenance or handle freshness. Discovered `inputSchema`, `outputSchema` and `annotations` can be `null` when omitted at registration; the read-only attribute check uses `window` for this snapshot.
 
-The pinned implementation also contains `resumeTool()` and `waitForToolsUntil()` behind separate experimental flags. These methods and their options are outside this profile's checked surface; selecting this target does not enable experimental API validation. See the [review and deferred work](research/webmcp-standards-review-2026-11-07.md).
+The pinned implementation also contains `resumeTool()` and `waitForToolsUntil()` behind separate experimental flags. These methods and their options are outside this profile's checked surface; selecting this target does not enable experimental API validation.
 
 ## Migrating to the November targets
 

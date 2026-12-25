@@ -36,7 +36,7 @@ export function createRule<
     ...definition.meta,
     docs: {
       ...definition.meta.docs,
-      url: `${RULE_DOCS_BASE_URL}/${name}.md`,
+      url: `${RULE_DOCS_BASE_URL}/${name}`,
     },
   }
   const rule = defineTypedRule<[] | Options, MessageIds>({

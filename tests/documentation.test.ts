@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import plugin from '../src'
 
 const ruleTable = await readFile(
-  new URL('../docs/rules.md', import.meta.url),
+  new URL('../docs/rules/index.md', import.meta.url),
   'utf8',
 )
 

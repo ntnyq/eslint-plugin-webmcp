@@ -11,7 +11,7 @@
     "typescript",
     "webmcp"
   ],
-  "homepage": "https://github.com/ntnyq/eslint-plugin-webmcp#readme",
+  "homepage": "https://webmcp-plugin.ntnyq.dev",
   "bugs": {
     "url": "https://github.com/ntnyq/eslint-plugin-webmcp/issues"
   },
@@ -48,13 +48,16 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
+    "docs:build": "pnpm -C docs run build",
+    "docs:dev": "pnpm -C docs run dev",
+    "docs:preview": "pnpm -C docs run preview",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint",
     "prepare": "husky",
     "prepublishOnly": "pnpm run build",
     "release": "run-s release:check release:version",
-    "release:check": "run-s format:check lint build typecheck test smoke",
+    "release:check": "run-s format:check lint build typecheck test smoke docs:build",
     "release:version": "bumpp",
     "smoke": "tsx scripts/smoke.ts && tsx scripts/smokeOxlint.ts",
     "test": "vitest",
