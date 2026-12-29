@@ -12,7 +12,7 @@ const validTool =
 describe('public plugin and config', () => {
   it('exports versioned metadata, all implemented rules and self-referencing presets', () => {
     expect(plugin.meta?.name).toBe('eslint-plugin-webmcp')
-    expect(Object.keys(plugin.rules)).toHaveLength(41)
+    expect(Object.keys(plugin.rules)).toHaveLength(46)
     expect(plugin.configs.recommended.plugins?.['webmcp']).toBe(plugin)
     expect(plugin.configs.strict.plugins?.['webmcp']).toBe(plugin)
     expect(plugin.configs.recommended.languageOptions).toBeUndefined()
@@ -35,6 +35,11 @@ describe('public plugin and config', () => {
     ['no-misplaced-event-handlers', undefined, 'warn'],
     ['no-mutating-discovered-tool', 'error', 'error'],
     ['prefer-execution-signal', undefined, undefined],
+    ['no-duplicate-origins', undefined, 'warn'],
+    ['no-misplaced-execution-options', undefined, 'warn'],
+    ['no-misused-wait-for-tools-until', undefined, 'warn'],
+    ['no-preaborted-execution-signal', 'error', 'error'],
+    ['prefer-registration-signal', undefined, undefined],
   ] as const)('sets preset severities for %s', (name, recommended, strict) => {
     const id = `webmcp/${name}`
 

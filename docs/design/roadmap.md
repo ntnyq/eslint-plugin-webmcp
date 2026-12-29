@@ -1,12 +1,12 @@
 # Implementation scope and remaining design
 
-The plugin implements [41 rules](../rules/index.md). Of the 46 original candidates, 27 are implemented. The additional rules cover output schemas, browser agent metadata event handlers, ToolSource discovery, result serialization, composition and metadata limits.
+The plugin implements [46 rules](../rules/index.md). Of the 46 original candidates, 28 are implemented. The additional rules cover output schemas, browser agent metadata event handlers, ToolSource discovery, result serialization, composition, metadata limits, execution options, readiness and origin lists.
 
-The remaining 19 candidates are deferred.
+The remaining 18 candidates are deferred.
 
 | Area                            | Deferred rules                                                                                                                                                                                                      |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Feature detection and lifecycle | `prefer-feature-detection`, `prefer-registration-signal`                                                                                                                                                            |
+| Feature detection and lifecycle | `prefer-feature-detection`                                                                                                                                                                                          |
 | Cross-domain semantic checks    | `no-schema-execute-mismatch`, `no-readonly-write`                                                                                                                                                                   |
 | Discovery data flow             | `no-incompatible-tool-schema-use`                                                                                                                                                                                   |
 | Schema quality                  | `no-contradictory-schema-constraints`, `valid-schema-examples`, `require-input-bounds`                                                                                                                              |

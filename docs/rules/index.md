@@ -1,6 +1,6 @@
 # Rules
 
-41 implemented rules. `strict` includes all recommended rules. A dash means disabled by that preset.
+46 implemented rules. `strict` includes all recommended rules. A dash means disabled by that preset.
 
 | Rule                                                                            | Recommended | Strict | Purpose                                                                     |
 | ------------------------------------------------------------------------------- | ----------- | ------ | --------------------------------------------------------------------------- |
@@ -45,3 +45,8 @@
 | [no-ineffective-composition-options](./no-ineffective-composition-options.md)   | —           | warn   | Reserve ancestor composition for agent tools.                               |
 | [max-title-length](./max-title-length.md)                                       | —           | —      | Limit tool and schema titles.                                               |
 | [max-schema-identifier-length](./max-schema-identifier-length.md)               | —           | —      | Limit schema identifier lengths.                                            |
+| [no-duplicate-origins](./no-duplicate-origins.md)                               | —           | warn   | Avoid duplicate origins in a single list.                                   |
+| [no-misplaced-execution-options](./no-misplaced-execution-options.md)           | —           | warn   | Pass cancellation options after the tool input.                             |
+| [no-misused-wait-for-tools-until](./no-misused-wait-for-tools-until.md)         | —           | warn   | Wait for the promise supplied to waitForToolsUntil().                       |
+| [no-preaborted-execution-signal](./no-preaborted-execution-signal.md)           | error       | error  | Execute a tool with a live signal.                                          |
+| [prefer-registration-signal](./prefer-registration-signal.md)                   | —           | —      | Supply an AbortSignal when registering a tool.                              |

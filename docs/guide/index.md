@@ -1,6 +1,6 @@
 # Getting started
 
-Conservative ESLint and Oxlint rules for browser WebMCP tool definitions and consumers. Includes **41 rules**, `recommended` and `strict` presets, dated API snapshots and two target aliases.
+Conservative ESLint and Oxlint rules for browser WebMCP tool definitions and consumers. Includes **46 rules**, `recommended` and `strict` presets, dated API snapshots and two target aliases.
 
 Requires Node.js `^22.13.0 || >=24.0.0`. ESM only. This initial implementation covers imperative JavaScript and TypeScript; it does not lint HTML or Vue templates.
 

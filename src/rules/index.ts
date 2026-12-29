@@ -1,15 +1,19 @@
 import { maxDescriptionLength } from './maxDescriptionLength'
 import { maxSchemaIdentifierLength } from './maxSchemaIdentifierLength'
 import { maxTitleLength } from './maxTitleLength'
+import { noDuplicateOrigins } from './noDuplicateOrigins'
 import { noDuplicateRegistration } from './noDuplicateRegistration'
 import { noEmptyDescription } from './noEmptyDescription'
 import { noImmediateToolAccess } from './noImmediateToolAccess'
 import { noIncompatibleExecuteArguments } from './noIncompatibleExecuteArguments'
 import { noIneffectiveCompositionOptions } from './noIneffectiveCompositionOptions'
 import { noMisplacedEventHandlers } from './noMisplacedEventHandlers'
+import { noMisplacedExecutionOptions } from './noMisplacedExecutionOptions'
+import { noMisusedWaitForToolsUntil } from './noMisusedWaitForToolsUntil'
 import { noMutatingDiscoveredTool } from './noMutatingDiscoveredTool'
 import { noMutatingToolSource } from './noMutatingToolSource'
 import { noPlaceholderDescription } from './noPlaceholderDescription'
+import { noPreabortedExecutionSignal } from './noPreabortedExecutionSignal'
 import { noPreabortedRegistrationSignal } from './noPreabortedRegistrationSignal'
 import { noPreabortedToolSourceSignal } from './noPreabortedToolSourceSignal'
 import { noStaleToolList } from './noStaleToolList'
@@ -22,6 +26,7 @@ import { noUnsupportedApi } from './noUnsupportedApi'
 import { preferCanonicalOrigin } from './preferCanonicalOrigin'
 import { preferExecutionSignal } from './preferExecutionSignal'
 import { preferParameterDescriptions } from './preferParameterDescriptions'
+import { preferRegistrationSignal } from './preferRegistrationSignal'
 import { preferToolSourceSignal } from './preferToolSourceSignal'
 import { preferToolTitle } from './preferToolTitle'
 import { requireApiArguments } from './requireApiArguments'
@@ -85,4 +90,9 @@ export const rules = {
   'prefer-tool-source-signal': preferToolSourceSignal,
   'valid-execute-result': validExecuteResult,
   'valid-tool-source': validToolSource,
+  'no-duplicate-origins': noDuplicateOrigins,
+  'no-misplaced-execution-options': noMisplacedExecutionOptions,
+  'no-misused-wait-for-tools-until': noMisusedWaitForToolsUntil,
+  'no-preaborted-execution-signal': noPreabortedExecutionSignal,
+  'prefer-registration-signal': preferRegistrationSignal,
 }

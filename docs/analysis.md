@@ -13,7 +13,7 @@ The shared analyzer identifies API calls before any rule inspects fields. An arb
 - Static strings, substitution-free templates, literals, arrays, object literals and simple numeric unary expressions. Arbitrary expressions and calls remain unknown.
 - Known object spreads and last-property-wins behavior. Unknown spreads/computed keys invalidate fields before them. Explicit properties after them remain known; absent fields remain unknown.
 - Direct, const-extracted, destructured and sequence-extracted API methods for the unbound-call rule. Explicit `call`, `apply` and `bind` forms are not treated as unbound calls; tool definitions passed through those forms are currently skipped.
-- `waitForToolsUntil()` is recognized for the late November and December targets. Analysis checks argument presence and the receiver. Promise settlement and browser readiness are handled at runtime.
+- `waitForToolsUntil()` is recognized for the late November and December targets. Analysis checks argument presence and the receiver. [no-misused-wait-for-tools-until](rules/no-misused-wait-for-tools-until.md) checks direct awaits and Promise method calls on the result. Promise settlement and browser readiness are handled at runtime.
 - Named import wrappers identified by the configured source module and imported name.
 
 ## Conservative skips
@@ -60,7 +60,11 @@ September and October targets and `draft-2026-11-02` inspect `RegisteredTool` di
 
 The member checks follow local const aliases across writes to known event handlers and read-only Tool attributes. Assigning a method or writing an unknown key invalidates the alias. Reassignment of the binding itself, escapes and cross-function alias uses other than captured sources remain unsupported. This separate analysis preserves the alias restrictions for API calls. [no-misplaced-event-handlers](rules/no-misplaced-event-handlers.md) checks known event handler properties. [no-mutating-discovered-tool](rules/no-mutating-discovered-tool.md) uses the discovery patterns above on all native Tool targets and checks only top-level read-only attributes.
 
-[prefer-execution-signal](rules/prefer-execution-signal.md) checks target-specific execution options. Signal presence checks distinguish a known omission from dynamic options or a spread that could supply a signal.
+[prefer-execution-signal](rules/prefer-execution-signal.md) checks target-specific execution options. [prefer-registration-signal](rules/prefer-registration-signal.md) follows the selected registration dictionary. Signal presence checks distinguish a known omission from dynamic options or a spread that could supply a signal.
+
+[no-preaborted-execution-signal](rules/no-preaborted-execution-signal.md) shares the discovery signal checks. [no-misplaced-execution-options](rules/no-misplaced-execution-options.md) checks a single complete input object with only a recognizable native signal. It skips unknown factories and additional fields.
+
+[no-duplicate-origins](rules/no-duplicate-origins.md) compares normalized non-opaque URL origins within each list. Unknown entries do not hide duplicates among visible entries.
 
 ## Performance and safety
 

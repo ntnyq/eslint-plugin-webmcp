@@ -94,9 +94,11 @@ Manual configurations accept the same targets, for example `settings: { webmcp: 
 
 On both December 24 targets, both presets check construction, frozen lists, pre-aborted discovery signals and [execute result serialization](../rules/valid-execute-result.md). Strict also warns about [immediate access](../rules/no-immediate-tool-access.md), [captured lists](../rules/no-stale-tool-list.md) and [ineffective composition options](../rules/no-ineffective-composition-options.md).
 
-Requiring discovery and execution signals, naming conventions, titles, length budgets and explicit hint values remains opt-in.
+Both presets check [pre-aborted execution signals](../rules/no-preaborted-execution-signal.md). Strict also warns about [misplaced execution options](../rules/no-misplaced-execution-options.md), [misused readiness calls](../rules/no-misused-wait-for-tools-until.md) and [duplicate origins](../rules/no-duplicate-origins.md).
 
-See the [complete rule table](../rules/index.md) for all 41 rules, defaults, examples and options. No rule automatically changes names, descriptions, callbacks, origins or registration lifetimes.
+Requiring registration, discovery and execution signals, naming conventions, titles, length budgets and explicit hint values remains opt-in.
+
+See the [complete rule table](../rules/index.md) for all 46 rules, defaults, examples and options. No rule automatically changes names, descriptions, callbacks, origins or registration lifetimes.
 
 ```js
 import webmcp from 'eslint-plugin-webmcp'
@@ -105,6 +107,7 @@ export default [
   webmcp.configs.strict,
   {
     rules: {
+      'webmcp/prefer-registration-signal': 'warn',
       'webmcp/prefer-execution-signal': 'warn',
       'webmcp/prefer-tool-source-signal': 'warn',
       'webmcp/max-title-length': 'warn',

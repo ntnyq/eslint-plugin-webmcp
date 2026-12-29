@@ -214,7 +214,7 @@ assert.deepEqual(
     ['webmcp/no-mutating-discovered-tool', 2],
   ],
 )
-assert.equal(Object.keys(plugin.rules).length, 41)
+assert.equal(Object.keys(plugin.rules).length, 46)
 console.log(
-  'Built package: 41 rules, JS/TS Flat Config and all thirteen targets verified.',
+  'Built package: 46 rules, JS/TS Flat Config and all thirteen targets verified.',
 )
