@@ -1,12 +1,18 @@
+---
+rule: no-preaborted-execution-signal
+---
+
 # no-preaborted-execution-signal
 
 Execute a tool with a live signal.
 
-Recommended: **error**. Strict: **error**. No automatic fix.
+<RuleMeta />
 
 An already aborted signal cancels execution immediately. This rule checks the second argument of `tool.execute(input, options)` and the third argument of historical `document.modelContext.executeTool(tool, input, options)`.
 
 It recognizes `AbortSignal.abort()`, safe local aliases and a direct earlier `controller.abort()` statement in the same block as the controller declaration and execution. It skips conditional cancellation, escaped controllers and unknown options. [prefer-execution-signal](prefer-execution-signal.md) checks for omitted signals.
+
+::: incorrect
 
 ## Incorrect
 
@@ -21,6 +27,10 @@ source.onchange = async () => {
 }
 ```
 
+:::
+
+::: correct
+
 ## Correct
 
 ```js
@@ -33,12 +43,22 @@ source.onchange = async () => {
 }
 ```
 
+:::
+
 ## Configuration
 
-```js
-'webmcp/no-preaborted-execution-signal': 'error'
+```json
+{
+  "rules": {
+    "webmcp/no-preaborted-execution-signal": "error"
+  }
+}
 ```
 
 This rule has no options.
 
 See [static analysis](../analysis.md) and [API targets](../targets.md).
+
+## Resources
+
+<RuleSources />

@@ -110,5 +110,11 @@
       "files": ["*.{spec,test}.{js,ts,tsx}", "*.{spec,test}-d.{ts,tsx}"],
       "plugins": ["vitest"],
     },
+    {
+      "files": ["docs/.vitepress/theme/index.ts"],
+      "rules": {
+        "import/no-unassigned-import": "off",
+      },
+    },
   ],
 }

@@ -1,8 +1,12 @@
+---
+rule: valid-output-schema
+---
+
 # valid-output-schema
 
 Check platform schema boundaries and optionally JSON Schema 2020-12 syntax.
 
-Recommended: **error**. Strict: **error**. No automatic fix.
+<RuleMeta />
 
 The December 18 draft and both December 24 targets check `naturalLanguageProperties.outputSchema`. The field is optional at the top level on November through December 13 targets. On September and October targets, `no-unknown-tool-properties` reports the unsupported field.
 
@@ -16,6 +20,8 @@ In JSON Schema mode, a provided non-string `$schema` is invalid and cannot bypas
 
 The separate [valid-execute-result](valid-execute-result.md) rule checks serialization. Neither rule compares callback results with the schema. This rule does not require an MCP response envelope, output descriptions or an output schema.
 
+::: incorrect
+
 ## Incorrect
 
 ```js
@@ -23,6 +29,10 @@ window.toolManager.registerTool({
   naturalLanguageProperties: { outputSchema: { toJSON: () => 'text' } },
 })
 ```
+
+:::
+
+::: correct
 
 ## Correct
 
@@ -32,23 +42,45 @@ window.toolManager.registerTool({
 })
 ```
 
+:::
+
 Examples use the default `latest` target. Other enabled rules can require additional tool fields.
 
 ## Configuration
 
-```js
-'webmcp/valid-output-schema': ['error', { mode: 'platform' }]
+```json
+{
+  "rules": {
+    "webmcp/valid-output-schema": [
+      "error",
+      {
+        "mode": "platform"
+      }
+    ]
+  }
+}
 ```
 
 The default mode checks platform boundaries. To check JSON Schema syntax:
 
-```js
-'webmcp/valid-output-schema': [
-  'error',
-  { mode: 'json-schema', dialect: '2020-12' },
-]
+```json
+{
+  "rules": {
+    "webmcp/valid-output-schema": [
+      "error",
+      {
+        "mode": "json-schema",
+        "dialect": "2020-12"
+      }
+    ]
+  }
+}
 ```
 
 The JSON Schema mode requires the explicit dialect. Unknown option keys are rejected.
 
 See [shared analysis boundaries](../analysis.md) and [fixed upstream sources](../targets.md).
+
+## Resources
+
+<RuleSources />

@@ -24,7 +24,7 @@ This checkout tests typescript-eslint 8.77 with the TypeScript 6 compatibility A
 
 1. Implement the rule in `src/rules/<camelCaseName>.ts` and register its kebab-case ID in `src/rules/index.ts`. Choose the default severity for each preset.
 2. Add valid and invalid fixtures in `tests/rules/<camelCaseName>.test.ts`. Assert message IDs and include cases for shadowed globals, unknown values and relevant target differences.
-3. Add the preset severities to the [rule table](../rules/index.md) and create `docs/rules/<rule-id>.md`. Include JavaScript blocks immediately after `## Incorrect` and `## Correct`. The documentation test runs both examples and compares the listed severities with the exported presets.
+3. Add the preset severities to the [rule table](../rules/index.md) and create `docs/rules/<rule-id>.md`. Set `rule: <rule-id>` in the frontmatter and add `<RuleMeta />` after the summary. Place each heading (`## Incorrect` or `## Correct`) and its JavaScript fence together inside the matching `::: incorrect` or `::: correct` container. Twoslash displays diagnostics from the selected rule. Include a JSON `rules` object under `## Configuration` and `<RuleSources />` under `## Resources`. The documentation tests run the examples and check the presets, configuration and source links.
 4. Review the [analysis contract](../analysis.md) and [target profiles](../targets.md) when changing shared behavior.
 
 For a focused check, replace the example test path with your rule's test file.

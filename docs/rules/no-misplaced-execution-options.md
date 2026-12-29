@@ -1,12 +1,18 @@
+---
+rule: no-misplaced-execution-options
+---
+
 # no-misplaced-execution-options
 
 Pass cancellation options after the tool input.
 
-Recommended: **—**. Strict: **warn**. No automatic fix.
+<RuleMeta />
 
 On targets with `Tool.execute()`, a single argument supplies the input. The rule warns when the entire input is a known object whose only field is a native `signal`. It recognizes `AbortController` signals and the `AbortSignal.abort()`, `timeout()` and `any()` factories.
 
 A tool can intentionally accept an input named `signal`. Check its contract before moving the field. Other input fields, unresolved spreads, unknown signal values, calls with a second argument and historical `executeTool()` calls are skipped.
+
+::: incorrect
 
 ## Incorrect
 
@@ -20,6 +26,10 @@ source.onchange = async () => {
 }
 ```
 
+:::
+
+::: correct
+
 ## Correct
 
 ```js
@@ -32,12 +42,22 @@ source.onchange = async () => {
 }
 ```
 
+:::
+
 ## Configuration
 
-```js
-'webmcp/no-misplaced-execution-options': 'warn'
+```json
+{
+  "rules": {
+    "webmcp/no-misplaced-execution-options": "warn"
+  }
+}
 ```
 
 This rule has no options.
 
 See [static analysis](../analysis.md) and [API targets](../targets.md).
+
+## Resources
+
+<RuleSources />

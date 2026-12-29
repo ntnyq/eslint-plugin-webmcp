@@ -1,6 +1,9 @@
 import { readdirSync } from 'node:fs'
+import { presetWind3, presetIcons } from 'unocss'
+import UnoCSS from 'unocss/vite'
 import { defineConfig } from 'vitepress'
 import pkg from '../../package.json' with { type: 'json' }
+import { configureExamples, ruleInfo, transformers } from './rules.ts'
 
 const REPOSITORY_URL = 'https://github.com/ntnyq/eslint-plugin-webmcp'
 
@@ -20,8 +23,55 @@ export default defineConfig({
   title: pkg.name,
   description: pkg.description,
   cleanUrls: true,
-  head: [['link', { rel: 'icon', href: '/logo.svg', type: 'image/svg+xml' }]],
+  head: [
+    [
+      'link',
+      {
+        rel: 'icon',
+        href: '/logo.svg',
+        type: 'image/svg+xml',
+      },
+    ],
+  ],
   lastUpdated: true,
+  vite: {
+    plugins: [
+      UnoCSS({
+        inspector: false,
+        presets: [
+          presetWind3(),
+          presetIcons({
+            autoInstall: true,
+            scale: 1.2,
+            extraProperties: {},
+          }),
+        ],
+        content: {
+          pipeline: {
+            include: [/\/\.vitepress\/theme\/.*\.vue(?:\?|$)/u],
+          },
+        },
+      }),
+    ],
+  },
+  markdown: {
+    config: configureExamples,
+    codeTransformers: transformers,
+  },
+  transformPageData({ frontmatter, relativePath }) {
+    if (
+      relativePath.startsWith('rules/') &&
+      relativePath !== 'rules/index.md'
+    ) {
+      const name: unknown = frontmatter['rule']
+
+      if (relativePath !== `rules/${name}.md`) {
+        throw new Error(`Rule frontmatter mismatch in ${relativePath}`)
+      }
+
+      frontmatter['ruleInfo'] = ruleInfo(name)
+    }
+  },
   themeConfig: {
     logo: '/logo.svg',
     search: {

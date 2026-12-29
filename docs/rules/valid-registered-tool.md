@@ -1,8 +1,12 @@
+---
+rule: valid-registered-tool
+---
+
 # valid-registered-tool
 
 Validate executeTool dictionaries or native Tool arguments by target.
 
-Recommended: **error**. Strict: **error**. No automatic fix.
+<RuleMeta />
 
 The examples use `draft-2026-12-10`. This rule applies only to targets with `executeTool()`. The default target uses `tool.execute()` and reports obsolete calls through `no-unsupported-api`.
 
@@ -14,12 +18,18 @@ Other targets with `executeTool()` require a native `Tool` returned by `getTools
 
 Unresolved variables, imported handles, discovery results and arbitrary calls remain unknown and are skipped. The rule does not prove discovery provenance, handle freshness or registration lifetime. Explicit `call`/`apply`/`bind` forms and unbound calls are outside this check; `no-unbound-api-call` owns receiver errors.
 
+::: incorrect
+
 ## Incorrect
 
 ```js
 const [tool] = await document.modelContext.getTools()
 document.modelContext.executeTool({ ...tool }, {})
 ```
+
+:::
+
+::: correct
 
 ## Correct
 
@@ -30,14 +40,24 @@ if (tool) {
 }
 ```
 
+:::
+
 Examples focus on this rule; other enabled rules can require additional tool fields.
 
 ## Configuration
 
-```js
-'webmcp/valid-registered-tool': 'warn'
+```json
+{
+  "rules": {
+    "webmcp/valid-registered-tool": "warn"
+  }
+}
 ```
 
 This rule has no options.
 
 See [shared analysis boundaries](../analysis.md) and [fixed upstream sources](../targets.md).
+
+## Resources
+
+<RuleSources />

@@ -61,7 +61,7 @@
     "release:version": "bumpp",
     "smoke": "tsx scripts/smoke.ts && tsx scripts/smokeOxlint.ts",
     "test": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && pnpm -C docs run typecheck"
   },
   "dependencies": {
     "ajv": "^8.21.0"

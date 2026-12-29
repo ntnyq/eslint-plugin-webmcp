@@ -1,6 +1,7 @@
-import { readFile } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 import { Linter } from 'eslint'
 import { describe, expect, it } from 'vitest'
+import { exampleConfig, ruleInfo } from '../docs/.vitepress/rules'
 import plugin from '../src'
 
 const ruleTable = await readFile(
@@ -33,30 +34,47 @@ describe.each([
           .slice(2, 4)
           .map(cell => cell.trim()),
       ).toStrictEqual([recommended, strict])
-      expect(documentation).toContain(
-        `Recommended: **${recommended}**. Strict: **${strict}**.`,
+      const info = ruleInfo(name)
+
+      expect(info.recommended).toBe(recommended === '—' ? 'off' : recommended)
+      expect(info.strict).toBe(strict === '—' ? 'off' : strict)
+      expect(
+        documentation.startsWith(['---', `rule: ${name}`, '---'].join(newline)),
+      ).toBe(true)
+      expect(documentation).toContain('<RuleMeta />')
+      expect(documentation).toContain('<RuleSources />')
+
+      await Promise.all(
+        [info.source, info.test].map(url =>
+          access(new URL(`../${url.split('/blob/main/')[1]}`, import.meta.url)),
+        ),
       )
 
-      const incorrect = /## Incorrect\s+```js\r?\n(?<code>[\s\S]*?)```/u.exec(
-        documentation,
-      )?.groups?.['code']
-      const correct = /## Correct\s+```js\r?\n(?<code>[\s\S]*?)```/u.exec(
-        documentation,
-      )?.groups?.['code']
+      const configurations = [
+        ...documentation.matchAll(/```json\r?\n([\s\S]*?)```/gu),
+      ]
+
+      expect(configurations.length).toBeGreaterThan(0)
+
+      for (const [, json] of configurations) {
+        expect(JSON.parse(json!).rules).toHaveProperty(id)
+      }
+
+      const incorrect =
+        /::: incorrect\s+## Incorrect\s+```js\r?\n(?<code>[\s\S]*?)```\s+:::/u.exec(
+          documentation,
+        )?.groups?.['code']
+      const correct =
+        /::: correct\s+## Correct\s+```js\r?\n(?<code>[\s\S]*?)```\s+:::/u.exec(
+          documentation,
+        )?.groups?.['code']
 
       if (!incorrect || !correct) {
         throw new Error(`Missing documentation examples for ${name}`)
       }
 
       const linter = new Linter()
-      const config = {
-        plugins: { webmcp: plugin },
-        // Only the historical executeTool API takes a separate Tool argument.
-        ...(name === 'valid-registered-tool' && {
-          settings: { webmcp: { target: 'draft-2026-12-10' } },
-        }),
-        rules: { [id]: 'error' as const },
-      }
+      const config = exampleConfig(name)
 
       expect(
         linter.verify(incorrect, config).some(message => message.ruleId === id),

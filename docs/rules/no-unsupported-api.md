@@ -1,8 +1,12 @@
+---
+rule: no-unsupported-api
+---
+
 # no-unsupported-api
 
 Report legacy WebMCP entry points and removed methods.
 
-Recommended: **error**. Strict: **error**. No automatic fix.
+<RuleMeta />
 
 The default target requires `window.toolManager` for registration and readiness, `ToolSource.tools` for discovery and `tool.execute()` for execution. The December 18 draft uses `document.modelContext.getTools()` for discovery. Earlier targets use `document.modelContext` for all supported methods. Calls to provideContext, clearContext and unregisterTool are migration errors. This rule does not rewrite an API migration.
 
@@ -12,11 +16,17 @@ The December 24 draft removes the ModelContext, ToolActivatedEvent and ToolCance
 
 For the late November and December targets, using `navigator.modelContext.waitForToolsUntil()` also triggers the legacy-receiver diagnostic.
 
+::: incorrect
+
 ## Incorrect
 
 ```js
 document.modelContext.registerTool(tool)
 ```
+
+:::
+
+::: correct
 
 ## Correct
 
@@ -24,14 +34,24 @@ document.modelContext.registerTool(tool)
 window.toolManager.registerTool(tool, { signal: controller.signal })
 ```
 
+:::
+
 Examples focus on this rule; other enabled rules can require additional tool fields.
 
 ## Configuration
 
-```js
-'webmcp/no-unsupported-api': 'warn'
+```json
+{
+  "rules": {
+    "webmcp/no-unsupported-api": "warn"
+  }
+}
 ```
 
 This rule has no options.
 
 See [shared analysis boundaries](../analysis.md) and [fixed upstream sources](../targets.md).
+
+## Resources
+
+<RuleSources />

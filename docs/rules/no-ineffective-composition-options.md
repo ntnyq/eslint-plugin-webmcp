@@ -1,10 +1,16 @@
+---
+rule: no-ineffective-composition-options
+---
+
 # no-ineffective-composition-options
 
 Reserve ancestor composition for agent tools.
 
-Recommended: **—**. Strict: **warn**. No automatic fix.
+<RuleMeta />
 
 Without `naturalLanguageProperties`, a tool is unavailable to the browser agent. Document access through `exposedToOrigins` remains independent. On `chrome-latest`, put both origin lists directly on the tool definition. The draft examples below use a separate options argument.
+
+::: incorrect
 
 ## Incorrect
 
@@ -15,6 +21,10 @@ window.toolManager.registerTool(
 )
 ```
 
+:::
+
+::: correct
+
 ## Correct
 
 ```js
@@ -24,4 +34,20 @@ window.toolManager.registerTool(
 )
 ```
 
+:::
+
+## Configuration
+
+```json
+{
+  "rules": {
+    "webmcp/no-ineffective-composition-options": "warn"
+  }
+}
+```
+
 See [analysis boundaries](../analysis.md) and [API targets](../targets.md).
+
+## Resources
+
+<RuleSources />

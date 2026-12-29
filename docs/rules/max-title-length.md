@@ -1,10 +1,16 @@
+---
+rule: max-title-length
+---
+
 # max-title-length
 
 Limit tool and schema titles.
 
-Recommended: **—**. Strict: **—**. No automatic fix.
+<RuleMeta />
 
 The `tool` and `schema` options each default to 128 Unicode code points. The rule covers root and nested titles in supported input and output schemas. It skips branches with possible custom serializers.
+
+::: incorrect
 
 ## Incorrect
 
@@ -14,6 +20,10 @@ window.toolManager.registerTool({
   naturalLanguageProperties: { inputSchema: { title: 'Query' } },
 })
 ```
+
+:::
+
+::: correct
 
 ## Correct
 
@@ -28,4 +38,26 @@ window.toolManager.registerTool({
 })
 ```
 
+:::
+
+## Configuration
+
+```json
+{
+  "rules": {
+    "webmcp/max-title-length": [
+      "warn",
+      {
+        "tool": 128,
+        "schema": 128
+      }
+    ]
+  }
+}
+```
+
 See [analysis boundaries](../analysis.md) and [API targets](../targets.md).
+
+## Resources
+
+<RuleSources />
