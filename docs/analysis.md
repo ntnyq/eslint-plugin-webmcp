@@ -1,6 +1,6 @@
 # Static analysis contract
 
-The shared analyzer identifies API calls before any rule inspects fields. An arbitrary `server.registerTool()` method is outside the plugin's scope. A local `ToolSource`, `toolManager`, `document`, `window`, `globalThis`, `navigator`, `AbortController` or `AbortSignal` binding overrides its global name.
+The shared analyzer identifies API calls before any rule inspects fields. An arbitrary `server.registerTool()` method is outside the plugin's scope. A local `ToolSource`, `toolManager`, `document`, `window`, `globalThis`, `navigator`, `AbortController` or `AbortSignal` value binding overrides its global name. TypeScript interfaces, type aliases and type-only imports leave the enclosing value binding visible.
 
 ## Supported syntax
 
@@ -10,7 +10,7 @@ The shared analyzer identifies API calls before any rule inspects fields. An arb
 - Optional chaining, non-null assertions, `as`, angle-bracket assertions and `satisfies` wrappers.
 - Same-execution-scope const receiver aliases with no mutation or escape. For call analysis, property writes invalidate these aliases, including destructuring assignments, loop assignment targets and TypeScript-wrapped targets; ordinary member reads do not.
 - Const tool/schema/value aliases with no reassignment; object aliases require a single read, no exports and no cross-function access.
-- Static strings, substitution-free templates, literals, arrays, object literals and simple numeric unary expressions. Arbitrary expressions and calls remain unknown.
+- Static strings, substitution-free templates, literals, arrays, object literals and simple numeric unary expressions, including negated BigInt literals. Arbitrary expressions and calls remain unknown.
 - Known object spreads and last-property-wins behavior. Unknown spreads/computed keys invalidate fields before them. Explicit properties after them remain known; absent fields remain unknown.
 - Direct, const-extracted, destructured and sequence-extracted API methods for the unbound-call rule. Explicit `call`, `apply` and `bind` forms are not treated as unbound calls; tool definitions passed through those forms are currently skipped.
 - `waitForToolsUntil()` is recognized for the late November and December targets. Analysis checks argument presence and the receiver. [no-misused-wait-for-tools-until](rules/no-misused-wait-for-tools-until.md) checks direct awaits and Promise method calls on the result. Promise settlement and browser readiness are handled at runtime.
@@ -44,7 +44,7 @@ JSON Schema mode additionally validates the actual JSON representation with Ajv'
 
 ## Consumer tool arguments
 
-On both December 24 targets, the analyzer traces `tool.execute(input, options)` to handles from `ToolSource.tools`. It recognizes global, `window` and `globalThis` constructors, safe const aliases, and sources captured by change callbacks. It also follows `find()`, `findLast()` and `at()` on the frozen array. Assigning `onchange` preserves source recognition. On `draft-2026-12-18`, it recognizes `tool.execute(input, options)` through a bound, awaited `document.modelContext.getTools()` call. It follows direct const array destructuring, static numeric indices, `for (const tool of ...)` bindings and safe local aliases. A historical `getTools()` result stored in a variable must have a single read. The frozen `ToolSource.tools` array supports repeated reads through const bindings. Assignments, escaped handles, destructuring defaults, arbitrary factories and unrelated `execute()` calls are skipped. The analyzer does not infer a tool from its variable name or TypeScript type. It checks the first argument as input and the second as options. The rule `valid-registered-tool` applies only to earlier targets.
+On both December 24 targets, the analyzer traces `tool.execute(input, options)` to handles from `ToolSource.tools`. It recognizes global, `window` and `globalThis` constructors, safe const aliases, and sources captured by change callbacks. It also follows `find()`, `findLast()` and `at()` on the frozen array. Assigning `onchange` preserves source recognition. On `draft-2026-12-18`, it recognizes `tool.execute(input, options)` through a bound, awaited `document.modelContext.getTools()` call. It follows direct const array destructuring, static numeric indices, `for (const tool of ...)` bindings and safe local aliases. A historical `getTools()` result stored in a variable must have a single read. The frozen `ToolSource.tools` array supports repeated reads through const bindings. Assignments, escaped handles, destructuring defaults, arbitrary factories and unrelated `execute()` calls are skipped. The analyzer does not infer a tool from its variable name or TypeScript type. Truthiness checks and equality comparisons against null or the global `undefined` preserve handle recognition. It checks the first argument as input and the second as options. The rule `valid-registered-tool` applies only to earlier targets.
 
 September and October targets and `draft-2026-11-02` inspect `RegisteredTool` dictionaries. Other targets with `executeTool()` require the native `Tool` interface. Literals and object copies are rejected even when their dictionary fields cannot be read. No accessor or spread is executed to reach this conclusion. Safe const aliases and TypeScript wrappers are resolved using the same ownership limits as other values. Unresolved handles and arbitrary calls remain unknown; the argument check skips native branding of unknown objects and handle freshness.
 
@@ -68,6 +68,6 @@ The member checks follow local const aliases across writes to known event handle
 
 ## Performance and safety
 
-Analysis is cached per SourceCode, target, wrapper configuration, analysis mode and call node using weak maps. Traversals have depth, property-count and value-node limits; over-budget analysis becomes unknown. No cross-file registry or mutable global tool-name set is used. A file's diagnostics do not depend on the order of prior linted files.
+Analysis is cached per SourceCode, target, wrapper configuration, analysis mode and call node using weak maps. Each variable’s reassignment and read information is computed once. Receiver safety is cached separately for each analyzer. Traversals have depth, property-count and value-node limits; over-budget analysis becomes unknown. No cross-file registry or mutable global tool-name set is used. A file's diagnostics do not depend on the order of prior linted files.
 
 The plugin does not execute tool callbacks, imported modules, factories or getters; open network connections; rename tools; invent descriptions; change origins; or infer security from annotations. It performs no automatic fixes or suggestions with edits.

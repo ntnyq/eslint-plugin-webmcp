@@ -18,13 +18,14 @@ export const requireApiArguments = createApiRule({
   check(call, analyzer, context) {
     const { target } = analyzer.settings
 
-    if (!isCurrentCall(call) || call.method === 'ToolSource') {
+    if (!isCurrentCall(call)) {
       return
     }
 
     if (
-      call.method !== 'getTools' &&
-      call.method !== 'execute' &&
+      ['registerTool', 'executeTool', 'waitForToolsUntil'].includes(
+        call.method,
+      ) &&
       call.node.arguments.length === 0
     ) {
       context.report({

@@ -40,3 +40,34 @@ tester.run('no-unbound-api-call', rules['no-unbound-api-call'], {
     },
   ],
 })
+
+createRuleTester('latest').run('event methods', rules['no-unbound-api-call'], {
+  valid: [
+    'const s=new ToolSource(window); s.addEventListener("change",fn)',
+    'const s=new ToolSource(window); const listen=s.addEventListener.bind(s);listen("change",fn)',
+    'const s=new ToolSource(window);s.dispatchEvent.call(s,event); s.removeEventListener.apply(s,args)',
+    'const {addEventListener}=other;addEventListener("change",fn)',
+    'const {dispatchEvent}=toolManager;dispatchEvent(event)',
+    {
+      code: 'const {dispatchEvent}=new ToolSource(window); dispatchEvent(event)',
+      settings: { webmcp: { target: 'draft-2026-12-18' } },
+    },
+  ],
+  invalid: [
+    ...[
+      'const s=new ToolSource(window); const listen=s.addEventListener;listen("change",fn)',
+      'const {removeEventListener}=new ToolSource(window); removeEventListener("change",fn)',
+      '(0,new ToolSource(window).dispatchEvent)(event)',
+    ].map(code => ({ code, errors: [{ messageId: 'unbound' as const }] })),
+    {
+      code: 'const {dispatchEvent}=toolManager;dispatchEvent(event)',
+      settings: { webmcp: { target: 'draft-2026-12-18' } },
+      errors: [{ messageId: 'unbound' }],
+    },
+    {
+      code: 'const {addEventListener}=document.modelContext;addEventListener("toolchange",fn)',
+      settings: { webmcp: { target: 'draft-2026-12-10' } },
+      errors: [{ messageId: 'unbound' }],
+    },
+  ],
+})

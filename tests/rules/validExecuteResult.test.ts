@@ -6,6 +6,7 @@ createRuleTester('latest').run(
   rules['valid-execute-result'],
   {
     valid: [
+      'toolManager.registerTool({execute:()=>-1n})',
       'toolManager.registerTool({execute(){const obj={};obj.self=obj;return obj}})',
       'toolManager.registerTool({naturalLanguageProperties:{},execute(){const obj={};obj.self=obj;delete obj.self;return obj}})',
 
@@ -28,6 +29,10 @@ createRuleTester('latest').run(
       },
     ],
     invalid: [
+      {
+        code: 'toolManager.registerTool({naturalLanguageProperties:{},execute:()=>({total:-1n})})',
+        errors: [{ messageId: 'json' }],
+      },
       {
         code: 'toolManager.registerTool({naturalLanguageProperties:{},execute(){const obj={};obj.self=obj;return obj}})',
         errors: [{ messageId: 'json' }],

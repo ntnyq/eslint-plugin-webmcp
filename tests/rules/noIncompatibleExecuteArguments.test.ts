@@ -42,6 +42,10 @@ tester.run(
     ],
     invalid: [
       {
+        code: 'document.modelContext.executeTool(tool, {value:-1n})',
+        errors: [{ messageId: 'serialization' }],
+      },
+      {
         code: 'const toJSON = () => false; const input = {toJSON}; document.modelContext.executeTool(tool, input as object)',
         errors: [{ messageId: 'serializedObject' }],
       },
@@ -103,3 +107,29 @@ for (const { target, requiresJsonText } of targets) {
     },
   )
 }
+
+const lookup = 'const t = new ToolSource(window).tools.find(matches);'
+
+createRuleTester('latest').run(
+  'guarded tool handles',
+  rules['no-incompatible-execute-arguments'],
+  {
+    valid: [
+      'function f(undefined){' +
+        lookup +
+        'if(t !== undefined) t.execute(false)}',
+      lookup + 'if(t === other) t.execute(false)',
+      lookup + 'if(t != null) consume(t); t.execute(false)',
+      lookup + 'if(t != null) t.execute({x:-1n})',
+    ],
+    invalid: [
+      'if (t !== undefined) t.execute(false)',
+      'if (null != t) t.execute(false)',
+      'if ((t as Tool) === null) return; t.execute(false)',
+      'if (undefined == t) return; t.execute(false)',
+    ].map(test => ({
+      code: `function run(){${lookup} ${test}}`,
+      errors: [{ messageId: 'object' as const }],
+    })),
+  },
+)

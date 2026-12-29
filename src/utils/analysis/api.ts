@@ -1,4 +1,4 @@
-import type { ESTree, SourceCode } from '@oxlint/plugins'
+import type { ESTree, SourceCode, Variable } from '@oxlint/plugins'
 import { getImportBinding } from 'oxlint-plugin-kit'
 import type { NodeOfType } from 'oxlint-plugin-kit'
 import {
@@ -13,6 +13,7 @@ import {
   getConstInitializer,
   getKey,
   getReceiverDeclaration,
+  getReferenceFacts,
   getVariable,
   isConstDefinition,
   globalName,
@@ -37,6 +38,10 @@ export class ApiAnalyzer {
    * Attribute writes that preserve native method bindings during member analysis.
    */
   private readonly allowedWrites = new Set<string>()
+  /**
+   * Receiver safety depends on this analyzer's target and permitted writes.
+   */
+  private readonly receiverSafety = new WeakMap<Variable, boolean>()
   /**
    * Whether this analysis follows native tool handles.
    */
@@ -137,6 +142,7 @@ export class ApiAnalyzer {
         value,
         true,
         this.allowedWrites,
+        this.receiverSafety,
         true,
       )
 
@@ -184,7 +190,7 @@ export class ApiAnalyzer {
         !isConstDefinition(def) ||
         !def.node.init ||
         def.node.range[1] > value.range[0] ||
-        variable.references.some(ref => ref.isWrite() && !ref.init)
+        getReferenceFacts(variable).reassigned
       ) {
         return undefined
       }
@@ -273,6 +279,7 @@ export class ApiAnalyzer {
       expression,
       this.supportsTool,
       this.allowedWrites,
+      this.receiverSafety,
     )
 
     if (!declaration) {
@@ -460,12 +467,7 @@ export class ApiAnalyzer {
 
     const variable = getVariable(this.source, expression)
 
-    if (
-      variable?.defs.length !== 1 ||
-      variable.references.some(
-        reference => reference.isWrite() && !reference.init,
-      )
-    ) {
+    if (variable?.defs.length !== 1 || getReferenceFacts(variable).reassigned) {
       return undefined
     }
 
@@ -607,7 +609,11 @@ export class ApiAnalyzer {
       expectedReceiver:
         node.type === 'NewExpression'
           ? 'source'
-          : getMethodReceiver(this.settings.target, descriptor.method),
+          : getMethodReceiver(
+              this.settings.target,
+              descriptor.method,
+              descriptor.receiver,
+            ),
       tool,
       metadata,
       optionIndex,

@@ -100,6 +100,7 @@ export function schemaCases(
       },
     ],
     invalid: [
+      {code: registerSchema('{minimum: -1n}'), errors: [{messageId:'serialization'}]},
       ...[
         '{toJSON() { return 1 }}',
         '{toJSON: () => null}',

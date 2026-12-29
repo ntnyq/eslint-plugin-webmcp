@@ -104,9 +104,34 @@ export function isGlobal(
     return false
   }
 
-  const variable = getVariable(source, expression)
+  let variable = getVariable(source, expression)
 
-  return !variable || variable.defs.length === 0
+  // Type-only bindings leave the outer value namespace visible.
+  while (variable && variable.defs.length > 0) {
+    if (
+      variable.defs.some(
+        ({ node: declaration, parent }) =>
+          declaration.type !== 'TSInterfaceDeclaration' &&
+          declaration.type !== 'TSTypeAliasDeclaration' &&
+          declaration.type !== 'TSTypeParameter' &&
+          !(
+            declaration.type === 'ImportSpecifier' &&
+            declaration.importKind === 'type'
+          ) &&
+          !(
+            parent?.type === 'ImportDeclaration' && parent.importKind === 'type'
+          ),
+      )
+    ) {
+      return false
+    }
+
+    variable = variable.scope.upper
+      ? findVariable(variable.scope.upper, name)
+      : undefined
+  }
+
+  return true
 }
 
 /**
@@ -195,11 +220,79 @@ export function isWriteTarget(node: ESTree.MemberExpression): boolean {
 }
 
 /**
+ * Scope facts shared across analysis modes for each file-local binding.
+ */
+const REFERENCE_FACTS = new WeakMap<
+  Variable,
+  { reassigned: boolean; singleRead: ESTree.Node | undefined }
+>()
+
+/**
+ * Summarize writes and single-use ownership once per binding.
+ *
+ * @param variable Binding whose references are complete before rule traversal.
+ * @returns Reassignment status and the sole read site, if any.
+ */
+export function getReferenceFacts(variable: Variable) {
+  const cached = REFERENCE_FACTS.get(variable)
+
+  if (cached) {
+    return cached
+  }
+
+  let reassigned = false
+  let reads = 0
+  let singleRead: ESTree.Node | undefined
+
+  for (const ref of variable.references) {
+    if (ref.isWrite() && !ref.init) {
+      reassigned = true
+    }
+
+    if (ref.isRead()) {
+      reads++
+      singleRead = ref.identifier
+    }
+  }
+
+  const facts = { reassigned, singleRead: reads === 1 ? singleRead : undefined }
+
+  REFERENCE_FACTS.set(variable, facts)
+
+  return facts
+}
+
+/**
+ * Recognize equality checks against a null literal or global undefined.
+ *
+ * @param source Scope information for the file.
+ * @param node Receiver operand, including expression wrappers.
+ * @returns Whether this comparison preserves the handle.
+ */
+function isNullishGuard(source: SourceCode, node: ESTree.Node): boolean {
+  const parent = node.parent
+
+  if (
+    parent?.type !== 'BinaryExpression' ||
+    !['==', '===', '!=', '!=='].includes(parent.operator)
+  ) {
+    return false
+  }
+
+  const other = unwrap(parent.left === node ? parent.right : parent.left)
+
+  return (
+    (other.type === 'Literal' && other.value === null && !('regex' in other)) ||
+    isGlobal(source, other, 'undefined')
+  )
+}
+
+/**
  * Verify that all reads of a receiver binding stay within supported alias uses.
  *
  * @param source Source code and scope information from the host.
  * @param variable Receiver binding to inspect for mutations and escapes.
- * @param allowGuard Whether a truthiness test can guard an optional handle.
+ * @param allowGuard Whether a truthiness or nullish test can guard an optional handle.
  * @param allowedWrites Known attributes whose writes preserve method bindings.
  * @param seen Receiver bindings already visited during this traversal.
  * @returns Whether the references preserve the original receiver.
@@ -214,9 +307,7 @@ function hasSafeReceiverReferences(
   if (
     seen.has(variable) ||
     seen.size > ANALYSIS_MAX_DEPTH ||
-    variable.references.some(
-      reference => reference.isWrite() && !reference.init,
-    )
+    getReferenceFacts(variable).reassigned
   ) {
     return false
   }
@@ -244,7 +335,8 @@ function hasSafeReceiverReferences(
           (parent.type === 'LogicalExpression' &&
             parent.operator === '&&' &&
             parent.left === node) ||
-          (parent.type === 'UnaryExpression' && parent.operator === '!'))
+          (parent.type === 'UnaryExpression' && parent.operator === '!') ||
+          isNullishGuard(source, node))
       ) {
         return true
       }
@@ -301,9 +393,7 @@ export function getConstInitializer(
   if (
     !variable ||
     variable.defs.length !== 1 ||
-    variable.references.some(
-      reference => reference.isWrite() && !reference.init,
-    )
+    getReferenceFacts(variable).reassigned
   ) {
     return undefined
   }
@@ -327,14 +417,13 @@ export function getConstInitializer(
   }
 
   const initializer = unwrap(definition.node.init)
-  const reads = variable.references.filter(reference => reference.isRead())
 
   if (
     mode === 'value' &&
     initializer.type !== 'Literal' &&
     initializer.type !== 'TemplateLiteral' &&
     initializer.type !== 'UnaryExpression' &&
-    (reads.length !== 1 || reads[0]?.identifier !== node)
+    getReferenceFacts(variable).singleRead !== node
   ) {
     return undefined
   }
@@ -349,6 +438,7 @@ export function getConstInitializer(
  * @param node Identifier at the receiver use site.
  * @param allowGuard Whether the profile supports guarded handle references.
  * @param allowedWrites Attribute writes allowed by the current analysis.
+ * @param safety Cached root checks for this analyzer’s guard and write policy.
  * @param allowCapture Whether to allow a source referenced in a callback.
  * @returns The local const declarator when its references preserve ownership.
  */
@@ -357,6 +447,7 @@ export function getReceiverDeclaration(
   node: NodeOfType<'Identifier'>,
   allowGuard: boolean,
   allowedWrites: ReadonlySet<string>,
+  safety: WeakMap<Variable, boolean>,
   allowCapture = false,
 ): ESTree.VariableDeclarator | undefined {
   const variable = getVariable(source, node)
@@ -369,13 +460,25 @@ export function getReceiverDeclaration(
     definition.parent.parent?.type === 'ExportNamedDeclaration' ||
     definition.node.range[1] > node.range[0] ||
     (!allowCapture &&
-      getExecutionOwner(definition.node) !== getExecutionOwner(node)) ||
-    !hasSafeReceiverReferences(source, variable, allowGuard, allowedWrites)
+      getExecutionOwner(definition.node) !== getExecutionOwner(node))
   ) {
     return undefined
   }
 
-  return definition.node
+  // Recursive alias checks depend on the current traversal budget and visited set.
+  let safe = safety.get(variable)
+
+  if (safe === undefined) {
+    safe = hasSafeReceiverReferences(
+      source,
+      variable,
+      allowGuard,
+      allowedWrites,
+    )
+    safety.set(variable, safe)
+  }
+
+  return safe ? definition.node : undefined
 }
 
 /**
@@ -410,7 +513,7 @@ export function globalName(
       variable?.defs.length !== 1 ||
       !isConstDefinition(definition) ||
       definition.node.range[1] > value.range[0] ||
-      variable.references.some(ref => ref.isWrite() && !ref.init)
+      getReferenceFacts(variable).reassigned
     ) {
       return undefined
     }

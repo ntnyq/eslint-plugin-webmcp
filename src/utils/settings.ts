@@ -1,4 +1,9 @@
-import { DEFAULT_TARGET, PROFILES, TARGET_ALIASES } from '../constants'
+import {
+  DEFAULT_TARGET,
+  EVENT_METHODS,
+  PROFILES,
+  TARGET_ALIASES,
+} from '../constants'
 import type { ApiCall, WebMcpSnapshot, WebMcpWrapper } from '../types'
 
 /**
@@ -6,13 +11,30 @@ import type { ApiCall, WebMcpSnapshot, WebMcpWrapper } from '../types'
  *
  * @param target API snapshot used for linting.
  * @param method Native member name.
+ * @param receiver Observed receiver for methods shared by several interfaces.
  * @returns The required receiver, or undefined for an unsupported method.
  */
 export function getMethodReceiver(
   target: WebMcpSnapshot,
   method: string,
+  receiver: ApiCall['receiver'],
 ): ApiCall['expectedReceiver'] {
   const profile = PROFILES[target]
+
+  if (EVENT_METHODS.includes(method)) {
+    if (profile.toolSourceEvents) {
+      return receiver === 'source' ? 'source' : undefined
+    }
+
+    if (
+      receiver === 'document' ||
+      (receiver === 'manager' && profile.toolManager)
+    ) {
+      return receiver
+    }
+
+    return undefined
+  }
 
   switch (method) {
     case 'getTools':

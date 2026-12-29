@@ -1,10 +1,18 @@
-import { LEGACY_METHODS, PROFILES } from '../constants'
+import type { ESTree } from '@oxlint/plugins'
+import {
+  ANALYSIS_MAX_DEPTH,
+  EVENT_METHODS,
+  LEGACY_METHODS,
+  PROFILES,
+} from '../constants'
 import {
   createRule,
   getAnalyzer,
   getKey,
   globalName,
   isNativeMethod,
+  isWriteTarget,
+  unwrap,
 } from '../utils'
 
 /**
@@ -36,6 +44,73 @@ export const noUnsupportedApi = createRule({
     const { target } = analyzer.settings
     const source = PROFILES[target].toolSourceEvents
 
+    /**
+     * Follow receiver and method aliases only to uses with a dedicated diagnostic.
+     *
+     * @param node Removed interface reference or extracted member.
+     * @param depth Number of alias declarations followed.
+     * @returns Whether a migration or handler diagnostic covers the reference.
+     */
+    function hasSpecificDiagnostic(node: ESTree.Node, depth = 0): boolean {
+      if (depth > ANALYSIS_MAX_DEPTH) {
+        return false
+      }
+
+      let current = node
+
+      while (current.parent) {
+        const parent: ESTree.Node = current.parent
+
+        if (parent.type === 'CallExpression' && parent.callee === current) {
+          const call = analyzer.identify(parent)
+
+          return (
+            call?.receiver === 'document' &&
+            (isNativeMethod(call) || EVENT_METHODS.includes(call.method))
+          )
+        }
+
+        if (parent.type === 'VariableDeclarator' && parent.init === current) {
+          return analyzer.source
+            .getDeclaredVariables(parent)
+            .some(variable =>
+              variable.references.some(
+                ref =>
+                  ref.isRead() &&
+                  ref.identifier.range[0] >= parent.range[1] &&
+                  hasSpecificDiagnostic(ref.identifier, depth + 1),
+              ),
+            )
+        }
+
+        if (parent.type === 'MemberExpression' && parent.object === current) {
+          if (isWriteTarget(parent)) {
+            return (
+              [
+                'ontoolchange',
+                'ontoolactivated',
+                'ontoolcancel',
+                'onchange',
+              ].includes(getKey(parent) ?? '') &&
+              analyzer.getReceiver(current) === 'document'
+            )
+          }
+        } else if (
+          !(
+            parent.type === 'SequenceExpression' &&
+            parent.expressions.at(-1) === current
+          ) &&
+          unwrap(parent) !== unwrap(current)
+        ) {
+          return false
+        }
+
+        current = parent
+      }
+
+      return false
+    }
+
     return {
       MemberExpression(node) {
         if (
@@ -46,38 +121,7 @@ export const noUnsupportedApi = createRule({
           return
         }
 
-        const { parent } = node
-
-        // Calls and event handler writes have more specific migration guidance.
-        if (parent.type === 'MemberExpression' && parent.object === node) {
-          return
-        }
-
-        if (
-          parent.type === 'VariableDeclarator' &&
-          analyzer.source.getDeclaredVariables(parent).some(variable =>
-            variable.references.some(ref => {
-              if (!ref.isRead()) {
-                return false
-              }
-
-              const use = ref.identifier.parent
-
-              if (parent.id.type === 'Identifier') {
-                return (
-                  use.type === 'MemberExpression' &&
-                  use.object === ref.identifier
-                )
-              }
-
-              return (
-                use.type === 'CallExpression' &&
-                use.callee === ref.identifier &&
-                analyzer.identify(use)?.receiver === 'document'
-              )
-            }),
-          )
-        ) {
+        if (hasSpecificDiagnostic(node)) {
           return
         }
 
@@ -116,9 +160,7 @@ export const noUnsupportedApi = createRule({
         if (
           source &&
           (call.receiver === 'manager' || call.receiver === 'document') &&
-          ['addEventListener', 'removeEventListener', 'dispatchEvent'].includes(
-            call.method,
-          )
+          EVENT_METHODS.includes(call.method)
         ) {
           context.report({
             node: node.callee,

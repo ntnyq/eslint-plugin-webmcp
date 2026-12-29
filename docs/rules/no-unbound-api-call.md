@@ -6,6 +6,8 @@ Recommended: **error**. Strict: **error**. No automatic fix.
 
 Identifies extracted native methods, including destructuring and sequence expressions. Explicit bind/call/apply forms are skipped; they do not trigger unbound diagnostics.
 
+The rule also checks extracted `addEventListener`, `removeEventListener` and `dispatchEvent` methods on `ToolSource` and on historical event receivers supported by the selected target.
+
 The rule checks `waitForToolsUntil()` for the late November and December targets.
 
 ## Incorrect

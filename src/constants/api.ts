@@ -16,3 +16,12 @@ export const REGISTRATION_ORIGINS = [
   'exposedToOrigins',
   'composedUnderAncestorOrigins',
 ]
+
+/**
+ * EventTarget operations available on the target's event receivers.
+ */
+export const EVENT_METHODS = [
+  'addEventListener',
+  'removeEventListener',
+  'dispatchEvent',
+]

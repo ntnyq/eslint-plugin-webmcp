@@ -185,6 +185,14 @@ export function readValue(
 
     if (
       argument.kind === 'known' &&
+      typeof argument.value === 'bigint' &&
+      expression.operator === '-'
+    ) {
+      return { kind: 'known', value: -argument.value }
+    }
+
+    if (
+      argument.kind === 'known' &&
       typeof argument.value === 'number' &&
       (expression.operator === '-' || expression.operator === '+')
     ) {

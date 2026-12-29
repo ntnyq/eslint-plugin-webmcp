@@ -3,7 +3,7 @@ export {
   ANALYSIS_MAX_NODES,
   UNKNOWN_VALUE,
 } from './analysis'
-export { API_OPTION_INDICES, REGISTRATION_ORIGINS } from './api'
+export { API_OPTION_INDICES, EVENT_METHODS, REGISTRATION_ORIGINS } from './api'
 export { DEFAULT_FILES, RULE_DOCS_BASE_URL } from './config'
 export {
   ANNOTATIONS,

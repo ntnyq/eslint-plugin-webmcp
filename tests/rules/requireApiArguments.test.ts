@@ -7,6 +7,11 @@ const chrome = { webmcp: { target: 'chrome-2026-09-01' } }
 
 tester.run('require-api-arguments', rules['require-api-arguments'], {
   valid: [
+    'document.modelContext.dispatchEvent()',
+    {
+      code: 'new ToolSource(window).addEventListener()',
+      settings: { webmcp: { target: 'latest' } },
+    },
     'document.modelContext.getTools()',
     'document.modelContext.executeTool(tool)',
     'document.modelContext.registerTool(undefined)',

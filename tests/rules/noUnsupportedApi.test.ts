@@ -64,6 +64,21 @@ createRuleTester('draft-2026-12-24').run(
         code: 'const {getTools}=document.modelContext;getTools()',
         errors: [{ messageId: 'moved' }],
       },
+      ...[
+        'const get = document.modelContext.getTools',
+        'const get = document.modelContext.getTools.bind(null)',
+        'const ctx = document.modelContext; consume(ctx); ctx.getTools()',
+        'const ctx=document.modelContext; const get=ctx.getTools',
+      ].map(code => ({
+        code,
+        errors: [{ messageId: 'removedInterface' as const }],
+      })),
+      ...[
+        'const get=document.modelContext.getTools; get()',
+        'const ctx=document.modelContext; const alias=ctx; alias.getTools()',
+        '(0, document.modelContext.getTools)()',
+        'document.modelContext!.getTools()',
+      ].map(code => ({ code, errors: [{ messageId: 'moved' as const }] })),
       {
         code: 'const context=document.modelContext',
         errors: [{ messageId: 'removedInterface' }],
