@@ -4,7 +4,7 @@ Use hint names and values supported by the selected target.
 
 Recommended: **—**. Strict: **warn**. No automatic fix.
 
-The December 24 draft accepts three case-sensitive enum hints. Omitted or undefined hints default to `'unknown'`. Dynamic values and objects requiring user-defined coercion are skipped.
+Both December 24 targets accept three case-sensitive enum hints. Omitted or undefined hints default to `'unknown'`. Dynamic values and objects requiring user-defined coercion are skipped.
 
 | Hint              | Values                                         |
 | ----------------- | ---------------------------------------------- |

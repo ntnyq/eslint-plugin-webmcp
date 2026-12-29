@@ -9,7 +9,7 @@ Both presets, `createConfig()` and manually enabled rules default to `latest`. Y
 | Alias           | Snapshot in this release                  |
 | --------------- | ----------------------------------------- |
 | `latest`        | [`draft-2026-12-24`](#draft-2026-12-24)   |
-| `chrome-latest` | [`chrome-2026-12-13`](#chrome-2026-12-13) |
+| `chrome-latest` | [`chrome-2026-12-24`](#chrome-2026-12-24) |
 
 The installed plugin resolves each alias locally. Generated config names and settings show the resolved date. Upgrading the plugin can advance either alias independently. Pin a dated target to keep the same API contract.
 
@@ -18,6 +18,7 @@ The installed plugin resolves each alias locally. Generated config names and set
 | Target                        | Execution                        | Input              | `outputSchema`       | `waitForToolsUntil` checks |
 | ----------------------------- | -------------------------------- | ------------------ | -------------------- | -------------------------- |
 | `draft-2026-12-24` (`latest`) | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
+| `chrome-2026-12-24`           | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
 | `draft-2026-12-18`            | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
 | `draft-2026-12-10`            | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
 | `chrome-2026-12-13`           | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
@@ -30,7 +31,7 @@ The installed plugin resolves each alias locally. Generated config names and set
 | `draft-2026-09-04`            | `executeTool` with dictionary    | Optional object    | Unsupported          | —                          |
 | `chrome-2026-09-01`           | `executeTool` with dictionary    | Required JSON text | Unsupported          | —                          |
 
-All snapshots use Promise-based registration and `options.signal` for unregistration. The default uses the `change` event on `ToolSource`. October through December 18 targets also support `annotations.debugging`, `toolactivated` and `toolcancel`. Optional object input defaults to `{}`. Chrome profiles are backed by fixed Chromium development commits; they do not claim that every Chrome release implements those snapshots.
+All snapshots use Promise-based registration and an abort signal for unregistration. Both December 24 targets use the `change` event on `ToolSource`. October through December 18 targets also support `annotations.debugging`, `toolactivated` and `toolcancel`. Optional object input defaults to `{}`. Chrome profiles are backed by fixed Chromium development commits; they do not claim that every Chrome release implements those snapshots.
 
 ## draft-2026-12-24
 
@@ -57,9 +58,33 @@ The `tool-composition` permissions policy, document lifetime and `ToolExecutionE
 
 Both presets now check [execute results](rules/valid-execute-result.md) on the December 24 target. The [constructor rule](rules/no-unconstructible-webmcp-objects.md) also applies to older targets that expose native Tool or ToolManager interfaces. To preserve earlier preset diagnostics on those targets, override `webmcp/no-unconstructible-webmcp-objects` with `'off'` for the same files.
 
+## chrome-2026-12-24
+
+This profile selects WebMCPv2 at [Chromium commit ca2a707](https://github.com/chromium/chromium/commit/ca2a7079c95c81fded0ab5384ff8dc8e03cfcc89). The [ToolManager interface](https://github.com/chromium/chromium/blob/ca2a7079c95c81fded0ab5384ff8dc8e03cfcc89/third_party/blink/renderer/core/script_tools/tool_manager.idl) takes a single [ToolManagerTool dictionary](https://github.com/chromium/chromium/blob/ca2a7079c95c81fded0ab5384ff8dc8e03cfcc89/third_party/blink/renderer/core/script_tools/tool_manager_tool.idl). To keep the previous `chrome-latest` behavior with `document.modelContext`, pin `chrome-2026-12-13`.
+
+Both December 24 targets use [ToolSource](https://github.com/chromium/chromium/blob/ca2a7079c95c81fded0ab5384ff8dc8e03cfcc89/third_party/blink/renderer/core/script_tools/tool_source.idl), [Tool.execute()](https://github.com/chromium/chromium/blob/ca2a7079c95c81fded0ab5384ff8dc8e03cfcc89/third_party/blink/renderer/core/script_tools/tool.idl), nested metadata, enum annotations and the same serialization checks. They differ in where registration reads its optional fields. The following calls are alternatives for the two targets.
+
+```js
+const tool = { name: 'catalog.search', execute: searchProducts }
+const options = {
+  signal: controller.signal,
+  exposedToOrigins: ['https://catalog.example'],
+}
+
+// latest (draft-2026-12-24)
+await window.toolManager.registerTool(tool, options)
+
+// chrome-latest (chrome-2026-12-24)
+await window.toolManager.registerTool({ ...tool, ...options })
+```
+
+Move `composedUnderAncestorOrigins` to the same level as `signal` and `exposedToOrigins` when supplying it. Keep `annotations` inside `naturalLanguageProperties`. Chromium ignores a second registration argument, so a signal there cannot unregister the tool. The strict preset reports the argument through [no-unknown-api-options](rules/no-unknown-api-options.md). Discovery and execution still take options as their second argument.
+
+This target excludes the separately gated legacy API and experimental `resumeTool()`.
+
 ## draft-2026-12-18
 
-This snapshot follows the [December 18 community group draft](https://github.com/webmachinelearning/webmcp/blob/2821e35d9e03ddd9185f8eaf8bb76c76a316d9fc/index.bs). The snapshot includes the [ToolManager split](https://github.com/webmachinelearning/webmcp/pull/416) and [Tool.execute()](https://github.com/webmachinelearning/webmcp/pull/420). The Chrome targets remain pinned to their existing implementations.
+This snapshot follows the [December 18 community group draft](https://github.com/webmachinelearning/webmcp/blob/2821e35d9e03ddd9185f8eaf8bb76c76a316d9fc/index.bs). The snapshot includes the [ToolManager split](https://github.com/webmachinelearning/webmcp/pull/416) and [Tool.execute()](https://github.com/webmachinelearning/webmcp/pull/420).
 
 | Operation                     | `draft-2026-12-10`                                        | `draft-2026-12-18`                               |
 | ----------------------------- | --------------------------------------------------------- | ------------------------------------------------ |
@@ -251,4 +276,4 @@ This profile does not select or claim support for a specific stable Chrome versi
 - [Secure Contexts: potentially trustworthy origins](https://w3c.github.io/webappsec-secure-contexts/#is-origin-trustworthy): origin trust is environment-dependent; this release checks parseability, not a simplified HTTPS allowlist.
 - [ESLint plugin documentation](https://eslint.org/docs/latest/extend/plugins): Flat Config plugin and preset contracts.
 
-September sources were checked on 2026-09-07, October sources on 2026-10-14, November sources on 2026-11-07 and 2026-11-26, and December sources on 2026-12-13, 2026-12-19 and 2026-12-25. The package never fetches them while linting.
+September sources were checked on 2026-09-07, October sources on 2026-10-14, November sources on 2026-11-07 and 2026-11-26, and December sources on 2026-12-13, 2026-12-19, 2026-12-25 and 2026-12-29. The package never fetches them while linting.

@@ -240,3 +240,87 @@ describe('draft-2026-12-24', () => {
     ])
   })
 })
+
+describe('chrome-2026-12-24', () => {
+  const config = createConfig({ target: 'chrome-latest', preset: 'strict' })
+
+  it('checks inline options once and keeps nested metadata separate', () => {
+    expect(
+      lint(
+        `
+      const tool = {
+        name: 'search', execute() { return 1n },
+        signal: false, exposedToOrigins: ['*'], composedUnderAncestorOrigins: ['*'],
+        exposedTo: [],
+        naturalLanguageProperties: {
+          description: 'Search products', inputSchema: {}, outputSchema: {},
+          annotations: {effectHint: true}
+        }
+      }
+      window.toolManager.registerTool(tool)
+    `,
+        config,
+      ),
+    ).toStrictEqual([
+      ['webmcp/valid-execute-result', 'json'],
+      signal,
+      origin,
+      ['webmcp/no-unknown-tool-properties', 'unknown'],
+      ['webmcp/valid-annotations', 'enum'],
+    ])
+  })
+
+  it('checks composition, cancellation and origin formatting on the tool', () => {
+    expect(
+      lint(
+        `
+      toolManager.registerTool({
+        name: 'search', execute() { return 1n },
+        signal: AbortSignal.abort(),
+        composedUnderAncestorOrigins: ['*'],
+        exposedToOrigins: ['https://example.com/path']
+      })
+    `,
+        config,
+      ),
+    ).toStrictEqual([
+      ['webmcp/no-preaborted-registration-signal', 'aborted'],
+      ['webmcp/no-ineffective-composition-options', 'ineffective'],
+      ['webmcp/prefer-canonical-origin', 'canonical'],
+    ])
+  })
+
+  it('uses only the inline signal for duplicate registration checks', () => {
+    expect(
+      lint(
+        `
+      toolManager.registerTool({name:'a', execute, signal})
+      toolManager.registerTool({name:'a', execute})
+      toolManager.registerTool({name:'b', execute}, {signal:false})
+      toolManager.registerTool({name:'b', execute})
+      toolManager.registerTool({...options, name:'c', execute})
+      toolManager.registerTool({name:'c', execute})
+    `,
+        config,
+      ),
+    ).toStrictEqual([
+      ['webmcp/no-unknown-api-options', 'ignoredOptions'],
+      ['webmcp/no-duplicate-registration', 'duplicate'],
+    ])
+  })
+
+  it('preserves discovery and execution option positions', () => {
+    expect(
+      lint(
+        `
+      const source = new ToolSource(window, {fromOrigins: ['*']})
+      source.onchange = () => {
+        const [tool] = source.tools
+        tool.execute(false, {signal: 1})
+      }
+    `,
+        config,
+      ),
+    ).toStrictEqual([origin, input, signal])
+  })
+})

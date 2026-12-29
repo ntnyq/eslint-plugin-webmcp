@@ -582,9 +582,13 @@ export class ApiAnalyzer {
         ? 0
         : -1)
     const toolNode = toolIndex >= 0 ? argument(toolIndex) : undefined
-    const optionIndex = API_OPTION_INDICES[descriptor.method] ?? -1
+    const profile = PROFILES[this.settings.target]
+    const inline =
+      descriptor.method === 'registerTool' &&
+      profile.toolManager?.inlineRegistrationOptions
+    const optionIndex = inline ? 0 : API_OPTION_INDICES[descriptor.method]
     const tool = readObject(this.source, toolNode)
-    const metadata = PROFILES[this.settings.target].toolManager
+    const metadata = profile.toolManager
       ? readObject(
           this.source,
           tool?.properties.get('naturalLanguageProperties')?.value,
@@ -606,8 +610,10 @@ export class ApiAnalyzer {
           : getMethodReceiver(this.settings.target, descriptor.method),
       tool,
       metadata,
-      options:
-        optionIndex >= 0
+      optionIndex,
+      options: inline
+        ? tool
+        : optionIndex !== undefined
           ? readObject(this.source, argument(optionIndex))
           : undefined,
     }
@@ -725,7 +731,7 @@ export function isNativeMethod(call: ApiCall): boolean {
  * @returns Whether options are absent, empty or have an undefined signal.
  */
 export function isSignalMissing(call: ApiCall, analyzer: ApiAnalyzer): boolean {
-  const index = API_OPTION_INDICES[call.method]
+  const index = call.optionIndex
 
   if (
     index === undefined ||

@@ -92,7 +92,7 @@ Manual configurations accept the same targets, for example `settings: { webmcp: 
 
 `strict` adds warnings for duplicate registrations and misplaced event handlers alongside its metadata, option, origin and description checks. These warnings follow the selected [API target](../targets.md). See [upgrading presets](../targets.md#upgrading-presets) to retain previous diagnostics for legacy files.
 
-On the December 24 target, both presets check construction, frozen lists, pre-aborted discovery signals and [execute result serialization](../rules/valid-execute-result.md). Strict also warns about [immediate access](../rules/no-immediate-tool-access.md), [captured lists](../rules/no-stale-tool-list.md) and [ineffective composition options](../rules/no-ineffective-composition-options.md).
+On both December 24 targets, both presets check construction, frozen lists, pre-aborted discovery signals and [execute result serialization](../rules/valid-execute-result.md). Strict also warns about [immediate access](../rules/no-immediate-tool-access.md), [captured lists](../rules/no-stale-tool-list.md) and [ineffective composition options](../rules/no-ineffective-composition-options.md).
 
 Requiring discovery and execution signals, naming conventions, titles, length budgets and explicit hint values remains opt-in.
 

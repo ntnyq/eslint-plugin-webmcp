@@ -28,7 +28,7 @@ export const noUnsupportedApi = createRule({
         '{{target}} does not support navigator.modelContext. Use the WebMCP entry point for this target.',
       moved: 'Use {{replacement}} for {{target}}.',
       removed:
-        '{{method}} is not supported by {{target}}. Registration lifetime is controlled by options.signal.',
+        '{{method}} is not supported by {{target}}. Registration lifetime is controlled by the registration signal.',
     },
   },
   create(context) {

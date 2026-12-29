@@ -4,7 +4,7 @@ Check serialization of execute results.
 
 Recommended: **error**. Strict: **error**. No automatic fix.
 
-On the December 24 target, metadata selects JSON. `BigInt` fails even inside a JSON object. An `undefined` return becomes `null`. Without metadata, structured cloning accepts `BigInt` but rejects functions and symbols even in nested values. The rule examines concise arrows and final returns following local constants. It recognizes a direct self-reference assigned to a fresh empty object immediately before return. JSON rejects that cycle and structured cloning preserves it. Dynamic serializers and complex control flow are skipped.
+On both December 24 targets, metadata selects JSON. `BigInt` fails even inside a JSON object. An `undefined` return becomes `null`. Without metadata, structured cloning accepts `BigInt` but rejects functions and symbols even in nested values. The rule examines concise arrows and final returns following local constants. It recognizes a direct self-reference assigned to a fresh empty object immediately before return. JSON rejects that cycle and structured cloning preserves it. Dynamic serializers and complex control flow are skipped.
 
 ## Incorrect
 

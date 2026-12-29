@@ -51,7 +51,12 @@ export interface ApiCall {
   inputNode: ESTree.Node | undefined
 
   /**
-   * Known API option fields, if its argument can be analyzed.
+   * Argument containing the options, including inline registration fields.
+   */
+  optionIndex: number | undefined
+
+  /**
+   * Known fields of the argument containing API options.
    */
   options: ObjectFacts | undefined
 }

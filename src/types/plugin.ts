@@ -14,6 +14,7 @@ export type WebMcpSnapshot =
   | 'chrome-2026-12-13'
   | 'draft-2026-12-18'
   | 'draft-2026-12-24'
+  | 'chrome-2026-12-24'
 
 /**
  * A pinned snapshot or an alias resolved by the installed plugin version.

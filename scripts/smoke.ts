@@ -10,7 +10,7 @@ assert.deepEqual(
 )
 assert.deepEqual(
   createConfig({ target: 'chrome-latest' }).settings,
-  createConfig({ target: 'chrome-2026-12-13' }).settings,
+  createConfig({ target: 'chrome-2026-12-24' }).settings,
 )
 
 const tool =
@@ -55,6 +55,19 @@ assert.ok(execution)
 assert.deepEqual(
   execution.messages.map(message => message.ruleId),
   ['webmcp/no-incompatible-execute-arguments', 'webmcp/valid-abort-signal'],
+)
+const chrome = new ESLint({
+  overrideConfigFile: true,
+  overrideConfig: [createConfig({ target: 'chrome-latest', preset: 'strict' })],
+})
+const [registration] = await chrome.lintText(
+  'toolManager.registerTool({name: "search", execute, signal: false}, {signal})',
+  { filePath: 'example.js' },
+)
+
+assert.deepEqual(
+  registration?.messages.map(message => message.messageId),
+  ['invalid', 'ignoredOptions'],
 )
 const historical = new ESLint({
   overrideConfigFile: true,
@@ -203,5 +216,5 @@ assert.deepEqual(
 )
 assert.equal(Object.keys(plugin.rules).length, 41)
 console.log(
-  'Built package: 41 rules, JS/TS Flat Config and all twelve targets verified.',
+  'Built package: 41 rules, JS/TS Flat Config and all thirteen targets verified.',
 )

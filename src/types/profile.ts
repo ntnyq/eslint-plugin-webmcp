@@ -33,6 +33,11 @@ export interface WebMcpProfile {
    */
   toolManager?: {
     /**
+     * Whether registerTool reads options from the tool definition itself.
+     */
+    inlineRegistrationOptions?: true
+
+    /**
      * Event names declared on ToolManager.
      */
     events: readonly string[]

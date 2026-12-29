@@ -6,6 +6,8 @@ Recommended: **error**. Strict: **error**. No automatic fix.
 
 Checks the signal option on `new ToolSource(window, options)`, `registerTool()`, `Tool.execute()` and historical `executeTool()` calls. Rejects known primitives except undefined, object/array/function literals, and the unshadowed AbortController constructor. Unknown factories, custom instances and controller.signal are skipped. It does not use realm-dependent instanceof checks.
 
+On `chrome-latest`, pass `signal` directly on the tool definition. The draft examples below use the second argument.
+
 ## Incorrect
 
 ```js

@@ -38,3 +38,34 @@ tester.run('no-unknown-api-options', rules['no-unknown-api-options'], {
     },
   ],
 })
+
+createRuleTester('chrome-2026-12-24').run(
+  'no-unknown-api-options',
+  rules['no-unknown-api-options'],
+  {
+    valid: [
+      'toolManager.registerTool({ name, execute, signal, exposedToOrigins: [], composedUnderAncestorOrigins: [] })',
+      'toolManager.registerTool(...args, options)',
+      'toolManager.registerTool(tool, ...args)',
+      'function register(toolManager) { toolManager.registerTool(tool, options) }',
+      {
+        code: 'toolManager.registerTool(tool, {signal})',
+        settings: { webmcp: { target: 'latest' } },
+      },
+    ],
+    invalid: [
+      {
+        code: 'toolManager.registerTool(tool, {signal, exposedToOrigins: []})',
+        errors: [{ messageId: 'ignoredOptions' }],
+      },
+      {
+        code: 'const manager = window.toolManager; manager.registerTool(tool, options)',
+        errors: [{ messageId: 'ignoredOptions' }],
+      },
+      {
+        code: 'new ToolSource(window, {exposedToOrigins: []})',
+        errors: [{ messageId: 'unknown' }],
+      },
+    ],
+  },
+)

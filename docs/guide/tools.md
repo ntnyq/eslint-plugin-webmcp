@@ -1,6 +1,6 @@
 # Register and discover tools
 
-On `latest`, registration and readiness use `window.toolManager`. Discover tools with `new ToolSource(window).tools` and call `execute()` on a returned handle.
+On `latest` and `chrome-latest`, registration and readiness use `window.toolManager`. Discover tools with `new ToolSource(window).tools` and call `execute()` on a returned handle.
 
 ```js
 await window.toolManager.registerTool({
@@ -27,6 +27,8 @@ source.onchange = async () => {
 
 Omit `naturalLanguageProperties` for tools intended only for other documents. When present, the dictionary requires `description`, `inputSchema` and `outputSchema`. To require browser agent access in selected files, enable [require-natural-language-properties](../rules/require-natural-language-properties.md). Both presets leave this policy off.
 
+For [Chrome WebMCPv2](../targets.md#chrome-2026-12-24), put `signal`, `exposedToOrigins` and `composedUnderAncestorOrigins` directly on the tool. The draft reads these fields from a separate second argument.
+
 To keep the December 18 discovery API, use `createConfig({ target: 'draft-2026-12-18' })`. Projects migrating gradually can use separate targets for different file globs. See the [migration guide](../targets.md#draft-2026-12-24).
 
 ## Read the current list
@@ -35,4 +37,4 @@ Discovery is asynchronous. Read `source.tools` inside the change handler so each
 
 ## Check execution data
 
-December targets check that `inputSchema` and `outputSchema` serialize to a JSON object or array. The December 24 draft uses structured clone for execution inputs and results when registration omits `naturalLanguageProperties`. The plugin inspects simple root `toJSON` returns without executing user code. See the [December migration notes](../targets.md#migrating-to-the-december-targets).
+December targets check that `inputSchema` and `outputSchema` serialize to a JSON object or array. Both December 24 targets use structured clone for execution inputs and results when registration omits `naturalLanguageProperties`. The plugin inspects simple root `toJSON` returns without executing user code. See the [December migration notes](../targets.md#migrating-to-the-december-targets).

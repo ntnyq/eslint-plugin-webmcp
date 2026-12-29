@@ -6,6 +6,8 @@ Recommended: **—**. Strict: **warn**. No automatic fix.
 
 Recognizes direct AbortSignal.abort() and safe local const aliases of its result. The global identifier must be unshadowed. This release does not trace prior controller.abort() calls, branches or asynchronous cancellation. Execution signals are outside this registration rule.
 
+On `chrome-latest`, the rule reads `signal` directly from the tool definition. The examples below use the draft target.
+
 ## Incorrect
 
 ```js

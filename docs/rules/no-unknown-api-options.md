@@ -6,6 +6,8 @@ Recommended: **—**. Strict: **warn**. No automatic fix.
 
 On `latest`, the rule checks registration options (`exposedToOrigins`, `composedUnderAncestorOrigins`, `signal`), `ToolSource` options (`fromOrigins`, `signal`) and execution options (`signal`). Earlier targets use `exposedTo` and `signal` for registration and `fromOrigins` for discovery through `getTools()`. allowOptions permits custom fields. Unknown fields may be ignored by the browser.
 
+On `chrome-2026-12-24`, the rule reports a second positional argument to `registerTool` once and skips uncertain argument spreads. [no-unknown-tool-properties](no-unknown-tool-properties.md) checks all inline fields. Use its `allowProperties` option for custom registration fields. Discovery and execution keep the same options as `latest`.
+
 ## Incorrect
 
 ```js

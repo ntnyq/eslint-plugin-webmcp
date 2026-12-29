@@ -87,6 +87,15 @@ try {
     ],
   )
   lint(
+    "createConfig({ target: 'chrome-latest', preset: 'strict' })",
+    'toolManager.registerTool({name: "search", execute, exposedToOrigins: ["*"]}, {signal})',
+    'chrome.js',
+    [
+      'error webmcp(valid-origin-list)',
+      'warning webmcp(no-unknown-api-options)',
+    ],
+  )
+  lint(
     "createConfig({ target: 'draft-2026-12-18' })",
     'const [tool] = await document.modelContext.getTools(); tool.execute({count:1n})',
     'historical.js',
