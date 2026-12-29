@@ -3,6 +3,9 @@ layout: home
 
 hero:
   name: WebMCP
+  image:
+    src: /logo.svg
+    alt: eslint-plugin-webmcp
   text: Lint browser tools with ESLint or Oxlint
   tagline: Check tool definitions, discovery and execution against the WebMCP API your project uses.
   actions:

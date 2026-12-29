@@ -20,8 +20,10 @@ export default defineConfig({
   title: pkg.name,
   description: pkg.description,
   cleanUrls: true,
+  head: [['link', { rel: 'icon', href: '/logo.svg', type: 'image/svg+xml' }]],
   lastUpdated: true,
   themeConfig: {
+    logo: '/logo.svg',
     search: {
       provider: 'local',
     },

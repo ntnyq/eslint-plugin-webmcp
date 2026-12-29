@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">eslint-plugin-webmcp</title>
+  <defs>
+    <linearGradient id="indigo" x1="0" y1="0" x2=".75" y2="1">
+      <stop stop-color="#8064ff"/>
+      <stop offset="1" stop-color="#4334ba"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#indigo)" d="M56 4.6a16 16 0 0 1 16 0l40 23.1a16 16 0 0 1 8 13.86v44.88a16 16 0 0 1-8 13.86L72 123.4a16 16 0 0 1-16 0l-40-23.1a16 16 0 0 1-8-13.86V41.56a16 16 0 0 1 8-13.86Z"/>
+  <g fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#fff" d="m27 54 17 30 18-30"/>
+    <path stroke="#63ffda" d="m62 54 17 30 24-44"/>
+  </g>
+</svg>

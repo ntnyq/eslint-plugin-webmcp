@@ -1,3 +1,7 @@
+<div align="center">
+
+<img src="docs/public/logo.svg" width="96" height="96" alt="">
+
 # eslint-plugin-webmcp
 
 [![CI](https://github.com/ntnyq/eslint-plugin-webmcp/workflows/CI/badge.svg)](https://github.com/ntnyq/eslint-plugin-webmcp/actions)
@@ -9,6 +13,8 @@ Conservative ESLint and Oxlint rules for browser WebMCP tool definitions and con
 [Documentation](https://webmcp-plugin.ntnyq.dev/)
 
 Requires Node.js `^22.13.0 || >=24.0.0`. ESM only. This initial implementation covers imperative JavaScript and TypeScript; it does not lint HTML or Vue templates.
+
+</div>
 
 ## Install
 
