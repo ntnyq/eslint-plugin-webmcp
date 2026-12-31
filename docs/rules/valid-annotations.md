@@ -8,7 +8,7 @@ Use hint names and values supported by the selected target.
 
 <RuleMeta />
 
-Both December 24 targets accept three case-sensitive enum hints. Omitted or undefined hints default to `'unknown'`. Dynamic values and objects requiring user-defined coercion are skipped.
+All `ToolSource` targets accept three case-sensitive enum hints. Omitted or undefined hints default to `'unknown'`. Dynamic values and objects requiring user-defined coercion are skipped.
 
 | Hint              | Values                                         |
 | ----------------- | ---------------------------------------------- |

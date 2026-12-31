@@ -15,7 +15,9 @@ Reports credentials, non-root paths, queries and fragments because the permissio
 ## Incorrect
 
 ```js
-window.toolManager.registerTool(tool, {
+window.toolManager.registerTool({
+  name,
+  execute,
   exposedToOrigins: ['https://agent.example/private?team=alpha'],
 })
 ```
@@ -27,7 +29,9 @@ window.toolManager.registerTool(tool, {
 ## Correct
 
 ```js
-window.toolManager.registerTool(tool, {
+window.toolManager.registerTool({
+  name,
+  execute,
   exposedToOrigins: ['https://agent.example'],
 })
 ```

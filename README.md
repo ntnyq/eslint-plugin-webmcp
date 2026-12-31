@@ -8,7 +8,7 @@
 [![NPM VERSION](https://img.shields.io/npm/v/eslint-plugin-webmcp.svg)](https://www.npmjs.com/package/eslint-plugin-webmcp)
 [![LICENSE](https://img.shields.io/github/license/ntnyq/eslint-plugin-webmcp.svg)](https://github.com/ntnyq/eslint-plugin-webmcp/blob/main/LICENSE)
 
-Conservative ESLint and Oxlint rules for browser WebMCP tool definitions and consumers. Includes **46 rules**, `recommended` and `strict` presets, dated API snapshots and two target aliases.
+Conservative ESLint and Oxlint rules for browser WebMCP tool definitions and consumers. Includes **47 rules**, `recommended` and `strict` presets, dated API snapshots and two target aliases.
 
 [Documentation](https://webmcp-plugin.ntnyq.dev/)
 
@@ -56,7 +56,7 @@ For TypeScript with ESLint, [configure a parser](https://webmcp-plugin.ntnyq.dev
 
 - [Getting started](https://webmcp-plugin.ntnyq.dev/guide/) covers installation and a first lint check.
 - [Configuration](https://webmcp-plugin.ntnyq.dev/guide/configuration) explains `strict`, rule options and wrapper imports.
-- [Rules](https://webmcp-plugin.ntnyq.dev/rules/) lists all 46 rules with preset severities and examples.
+- [Rules](https://webmcp-plugin.ntnyq.dev/rules/) lists all 47 rules with preset severities and examples.
 - [API targets](https://webmcp-plugin.ntnyq.dev/targets) compares `latest`, `chrome-latest` and dated snapshots. The default `latest` follows the newest draft supported by the installed plugin.
 - [Tool registration and discovery](https://webmcp-plugin.ntnyq.dev/guide/tools) shows how to use `window.toolManager` and `ToolSource`.
 - [Static analysis](https://webmcp-plugin.ntnyq.dev/analysis) describes recognized syntax and skipped cases.

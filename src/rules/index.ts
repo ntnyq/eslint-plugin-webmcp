@@ -4,6 +4,7 @@ import { maxTitleLength } from './maxTitleLength'
 import { noDuplicateOrigins } from './noDuplicateOrigins'
 import { noDuplicateRegistration } from './noDuplicateRegistration'
 import { noEmptyDescription } from './noEmptyDescription'
+import { noIgnoredRegistrationOptions } from './noIgnoredRegistrationOptions'
 import { noImmediateToolAccess } from './noImmediateToolAccess'
 import { noIncompatibleExecuteArguments } from './noIncompatibleExecuteArguments'
 import { noIneffectiveCompositionOptions } from './noIneffectiveCompositionOptions'
@@ -62,6 +63,7 @@ export const rules = {
   'no-unknown-tool-properties': noUnknownToolProperties,
   'valid-annotations': validAnnotations,
   'require-api-arguments': requireApiArguments,
+  'no-ignored-registration-options': noIgnoredRegistrationOptions,
   'no-unknown-api-options': noUnknownApiOptions,
   'valid-abort-signal': validAbortSignal,
   'valid-origin-list': validOriginList,

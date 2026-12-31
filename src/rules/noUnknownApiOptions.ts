@@ -13,8 +13,6 @@ export const noUnknownApiOptions = createApiRule({
   defaultOptions: [{ allowOptions: [] as string[] }],
   schema: stringListOption('allowOptions'),
   messages: {
-    ignoredOptions:
-      '{{target}} ignores the second registerTool argument. Put signal, exposedToOrigins and composedUnderAncestorOrigins on the tool definition.',
     unknown:
       'Option "{{name}}" is not declared for {{method}} in {{target}} and may be ignored.',
   },
@@ -27,20 +25,6 @@ export const noUnknownApiOptions = createApiRule({
 
     if (call.method === 'registerTool' && call.optionIndex === 0) {
       // no-unknown-tool-properties covers the entire registration dictionary.
-      const [tool, optionsNode] = call.node.arguments
-
-      if (
-        tool?.type !== 'SpreadElement' &&
-        optionsNode &&
-        optionsNode.type !== 'SpreadElement'
-      ) {
-        context.report({
-          node: optionsNode,
-          messageId: 'ignoredOptions',
-          data: { target },
-        })
-      }
-
       return
     }
 

@@ -12,7 +12,7 @@ const validTool =
 describe('public plugin and config', () => {
   it('exports versioned metadata, all implemented rules and self-referencing presets', () => {
     expect(plugin.meta?.name).toBe('eslint-plugin-webmcp')
-    expect(Object.keys(plugin.rules)).toHaveLength(46)
+    expect(Object.keys(plugin.rules)).toHaveLength(47)
     expect(plugin.configs.recommended.plugins?.['webmcp']).toBe(plugin)
     expect(plugin.configs.strict.plugins?.['webmcp']).toBe(plugin)
     expect(plugin.configs.recommended.languageOptions).toBeUndefined()
@@ -31,6 +31,7 @@ describe('public plugin and config', () => {
   })
 
   it.each([
+    ['no-ignored-registration-options', 'error', 'error'],
     ['no-duplicate-registration', undefined, 'warn'],
     ['no-misplaced-event-handlers', undefined, 'warn'],
     ['no-mutating-discovered-tool', 'error', 'error'],

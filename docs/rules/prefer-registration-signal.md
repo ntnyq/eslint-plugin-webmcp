@@ -8,7 +8,7 @@ Supply an AbortSignal when registering a tool.
 
 <RuleMeta />
 
-Enable this rule when a component must unregister its tools on disposal. Aborting the supplied signal removes the registration. On `chrome-2026-12-24` (`chrome-latest`), put `signal` on the tool definition itself, as in `toolManager.registerTool({ name, execute, signal })`. Other targets read the second argument.
+Enable this rule when a component must unregister its tools on disposal. Aborting the supplied signal removes the registration. On `latest` and `chrome-latest`, put `signal` on the tool definition itself, as in `toolManager.registerTool({ name, execute, signal })`. Other targets read the second argument.
 
 The rule reports known omissions and explicit `undefined`. It skips unknown options, spreads that could supply a signal, missing tool arguments and definition wrappers. [valid-abort-signal](valid-abort-signal.md) checks incompatible values.
 
@@ -28,10 +28,11 @@ await window.toolManager.registerTool({ name: 'search', execute })
 
 ```js
 const controller = new AbortController()
-await window.toolManager.registerTool(
-  { name: 'search', execute },
-  { signal: controller.signal },
-)
+await window.toolManager.registerTool({
+  name: 'search',
+  execute,
+  signal: controller.signal,
+})
 ```
 
 :::

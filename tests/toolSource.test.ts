@@ -17,7 +17,12 @@ const option = ['webmcp/no-unknown-api-options', 'unknown']
 const signal = ['webmcp/valid-abort-signal', 'invalid']
 const event = ['webmcp/no-unknown-model-context-events', 'unknown']
 
-describe('draft-2026-12-24', () => {
+describe('ToolSource', () => {
+  const previousDraft = createConfig({
+    target: 'draft-2026-12-24',
+    preset: 'strict',
+  })
+
   it.each([
     ...targets.map(({ target }) => target),
     'draft-2026-12-18' as const,
@@ -47,13 +52,16 @@ describe('draft-2026-12-24', () => {
 
   it('checks constructor arguments, static options and the two registration lists independently', () => {
     expect(
-      lint(`
+      lint(
+        `
       new ToolSource()
       new window.ToolSource(frame, { fromOrigins:['*'], signal:null, exposedToOrigins:[] })
       new globalThis['ToolSource'](...args)
       toolManager.registerTool(tool, { exposedTo:[], exposedToOrigins:['*'], composedUnderAncestorOrigins:['*','https://example.com/path'] })
       toolManager.registerTool(tool, { exposedToOrigins:false, composedUnderAncestorOrigins:['/'] })
-    `),
+    `,
+        previousDraft,
+      ),
     ).toStrictEqual([
       ['webmcp/valid-tool-source', 'window'],
       origin,
@@ -70,12 +78,15 @@ describe('draft-2026-12-24', () => {
 
   it('accepts the singleton ancestor wildcard and preserves uncertain spreads', () => {
     expect(
-      lint(`
+      lint(
+        `
       const wildcard = '*'
       toolManager.registerTool(tool, { exposedToOrigins:['https://example.com'], composedUnderAncestorOrigins:[wildcard] })
       toolManager.registerTool(other, { composedUnderAncestorOrigins:['*',...others] })
       new ToolSource(window, {fromOrigins:[],signal:controller.signal})
-    `),
+    `,
+        previousDraft,
+      ),
     ).toStrictEqual([])
   })
 
@@ -241,13 +252,15 @@ describe('draft-2026-12-24', () => {
   })
 })
 
-describe('chrome-2026-12-24', () => {
-  const config = createConfig({ target: 'chrome-latest', preset: 'strict' })
+describe.each(['draft-2026-12-29', 'chrome-2026-12-24'] as const)(
+  '%s',
+  target => {
+    const config = createConfig({ target, preset: 'strict' })
 
-  it('checks inline options once and keeps nested metadata separate', () => {
-    expect(
-      lint(
-        `
+    it('checks inline options once and keeps nested metadata separate', () => {
+      expect(
+        lint(
+          `
       const tool = {
         name: 'search', execute() { return 1n },
         signal: false, exposedToOrigins: ['*'], composedUnderAncestorOrigins: ['*'],
@@ -259,21 +272,21 @@ describe('chrome-2026-12-24', () => {
       }
       window.toolManager.registerTool(tool)
     `,
-        config,
-      ),
-    ).toStrictEqual([
-      ['webmcp/valid-execute-result', 'json'],
-      signal,
-      origin,
-      ['webmcp/no-unknown-tool-properties', 'unknown'],
-      ['webmcp/valid-annotations', 'enum'],
-    ])
-  })
+          config,
+        ),
+      ).toStrictEqual([
+        ['webmcp/valid-execute-result', 'json'],
+        signal,
+        origin,
+        ['webmcp/no-unknown-tool-properties', 'unknown'],
+        ['webmcp/valid-annotations', 'enum'],
+      ])
+    })
 
-  it('checks composition, cancellation and origin formatting on the tool', () => {
-    expect(
-      lint(
-        `
+    it('checks composition, cancellation and origin formatting on the tool', () => {
+      expect(
+        lint(
+          `
       toolManager.registerTool({
         name: 'search', execute() { return 1n },
         signal: AbortSignal.abort(),
@@ -281,19 +294,19 @@ describe('chrome-2026-12-24', () => {
         exposedToOrigins: ['https://example.com/path']
       })
     `,
-        config,
-      ),
-    ).toStrictEqual([
-      ['webmcp/no-preaborted-registration-signal', 'aborted'],
-      ['webmcp/no-ineffective-composition-options', 'ineffective'],
-      ['webmcp/prefer-canonical-origin', 'canonical'],
-    ])
-  })
+          config,
+        ),
+      ).toStrictEqual([
+        ['webmcp/no-preaborted-registration-signal', 'aborted'],
+        ['webmcp/no-ineffective-composition-options', 'ineffective'],
+        ['webmcp/prefer-canonical-origin', 'canonical'],
+      ])
+    })
 
-  it('uses only the inline signal for duplicate registration checks', () => {
-    expect(
-      lint(
-        `
+    it('uses only the inline signal for duplicate registration checks', () => {
+      expect(
+        lint(
+          `
       toolManager.registerTool({name:'a', execute, signal})
       toolManager.registerTool({name:'a', execute})
       toolManager.registerTool({name:'b', execute}, {signal:false})
@@ -301,26 +314,27 @@ describe('chrome-2026-12-24', () => {
       toolManager.registerTool({...options, name:'c', execute})
       toolManager.registerTool({name:'c', execute})
     `,
-        config,
-      ),
-    ).toStrictEqual([
-      ['webmcp/no-unknown-api-options', 'ignoredOptions'],
-      ['webmcp/no-duplicate-registration', 'duplicate'],
-    ])
-  })
+          config,
+        ),
+      ).toStrictEqual([
+        ['webmcp/no-ignored-registration-options', 'ignoredOptions'],
+        ['webmcp/no-duplicate-registration', 'duplicate'],
+      ])
+    })
 
-  it('preserves discovery and execution option positions', () => {
-    expect(
-      lint(
-        `
+    it('preserves discovery and execution option positions', () => {
+      expect(
+        lint(
+          `
       const source = new ToolSource(window, {fromOrigins: ['*']})
       source.onchange = () => {
         const [tool] = source.tools
         tool.execute(false, {signal: 1})
       }
     `,
-        config,
-      ),
-    ).toStrictEqual([origin, input, signal])
-  })
-})
+          config,
+        ),
+      ).toStrictEqual([origin, input, signal])
+    })
+  },
+)

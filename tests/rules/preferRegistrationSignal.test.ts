@@ -1,9 +1,9 @@
 import { rules } from '../../src/rules'
 import { createRuleTester } from '../helpers'
 
-const chrome = { webmcp: { target: 'chrome-latest' } }
+const current = { webmcp: { target: 'latest' } }
 
-createRuleTester('latest').run(
+createRuleTester('draft-2026-12-24').run(
   'prefer-registration-signal',
   rules['prefer-registration-signal'],
   {
@@ -18,12 +18,12 @@ createRuleTester('latest').run(
       'other.registerTool(tool)',
       {
         code: 'toolManager.registerTool({name,execute,signal})',
-        settings: chrome,
+        settings: current,
       },
-      { code: 'toolManager.registerTool(tool)', settings: chrome },
+      { code: 'toolManager.registerTool(tool)', settings: current },
       {
         code: 'toolManager.registerTool({name,execute,...options})',
-        settings: chrome,
+        settings: current,
       },
     ],
     invalid: [
@@ -44,7 +44,7 @@ createRuleTester('latest').run(
       })),
       {
         code: 'toolManager.registerTool({name,execute},{signal})',
-        settings: chrome,
+        settings: current,
         errors: [
           { messageId: 'missing', data: { location: 'the tool definition' } },
         ],

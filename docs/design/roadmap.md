@@ -1,6 +1,6 @@
 # Implementation scope and remaining design
 
-The plugin implements [46 rules](../rules/index.md). Of the 46 original candidates, 28 are implemented. The additional rules cover output schemas, browser agent metadata event handlers, ToolSource discovery, result serialization, composition, metadata limits, execution options, readiness and origin lists.
+The plugin implements [47 rules](../rules/index.md). Of the 46 original candidates, 28 are implemented. The additional rules cover output schemas, browser agent metadata event handlers, ToolSource discovery, result serialization, composition, metadata limits, registration and execution options, readiness and origin lists.
 
 The remaining 18 candidates are deferred.
 

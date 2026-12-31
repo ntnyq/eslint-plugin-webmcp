@@ -10,14 +10,18 @@ Reject values that are definitely not AbortSignals.
 
 Checks the signal option on `new ToolSource(window, options)`, `registerTool()`, `Tool.execute()` and historical `executeTool()` calls. Rejects known primitives except undefined, object/array/function literals, and the unshadowed AbortController constructor. Unknown factories, custom instances and controller.signal are skipped. It does not use realm-dependent instanceof checks.
 
-On `chrome-latest`, pass `signal` directly on the tool definition. The draft examples below use the second argument.
+On `latest` and `chrome-latest`, pass `signal` directly on the tool definition.
 
 ::: incorrect
 
 ## Incorrect
 
 ```js
-window.toolManager.registerTool(tool, { signal: new AbortController() })
+window.toolManager.registerTool({
+  name,
+  execute,
+  signal: new AbortController(),
+})
 ```
 
 :::
@@ -27,7 +31,7 @@ window.toolManager.registerTool(tool, { signal: new AbortController() })
 ## Correct
 
 ```js
-window.toolManager.registerTool(tool, { signal: controller.signal })
+window.toolManager.registerTool({ name, execute, signal: controller.signal })
 ```
 
 :::

@@ -10,9 +10,9 @@ createRuleTester('latest').run(
     valid: [
       'new ToolSource(window,{fromOrigins:["https://a","http://a","https://a:444",dynamic,...others]})',
       'new ToolSource(window,{fromOrigins:["data:,a","data:,a","bad","bad",origin,origin]})',
-      'toolManager.registerTool(tool,{exposedToOrigins:["https://a"],composedUnderAncestorOrigins:["https://a"]})',
-      'toolManager.registerTool(tool,{composedUnderAncestorOrigins:["*","*"]})',
-      'toolManager.registerTool(tool,{exposedToOrigins:' +
+      'toolManager.registerTool({name,execute,exposedToOrigins:["https://a"],composedUnderAncestorOrigins:["https://a"]})',
+      'toolManager.registerTool({name,execute,composedUnderAncestorOrigins:["*","*"]})',
+      'toolManager.registerTool({name,execute,exposedToOrigins:' +
         list +
         ',...options})',
       'function f(ToolSource){new ToolSource(window,{fromOrigins:' +
@@ -32,7 +32,7 @@ createRuleTester('latest').run(
         ],
       },
       {
-        code: 'const url="https://a";toolManager.registerTool(tool,{exposedToOrigins:[url,...other,url,url]})',
+        code: 'const url="https://a";toolManager.registerTool({name,execute,exposedToOrigins:[url,...other,url,url]})',
         errors: [{ messageId: 'duplicate' }, { messageId: 'duplicate' }],
       },
       {

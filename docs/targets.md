@@ -8,7 +8,7 @@ Both presets, `createConfig()` and manually enabled rules default to `latest`. Y
 
 | Alias           | Snapshot in this release                  |
 | --------------- | ----------------------------------------- |
-| `latest`        | [`draft-2026-12-24`](#draft-2026-12-24)   |
+| `latest`        | [`draft-2026-12-29`](#draft-2026-12-29)   |
 | `chrome-latest` | [`chrome-2026-12-24`](#chrome-2026-12-24) |
 
 The installed plugin resolves each alias locally. Generated config names and settings show the resolved date. Upgrading the plugin can advance either alias independently. Pin a dated target to keep the same API contract.
@@ -17,7 +17,8 @@ The installed plugin resolves each alias locally. Generated config names and set
 
 | Target                        | Execution                        | Input              | `outputSchema`       | `waitForToolsUntil` checks |
 | ----------------------------- | -------------------------------- | ------------------ | -------------------- | -------------------------- |
-| `draft-2026-12-24` (`latest`) | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
+| `draft-2026-12-29` (`latest`) | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
+| `draft-2026-12-24`            | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
 | `chrome-2026-12-24`           | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
 | `draft-2026-12-18`            | `tool.execute()`                 | Optional object    | Required in metadata | Yes                        |
 | `draft-2026-12-10`            | `executeTool` with native handle | Optional object    | Optional             | Yes                        |
@@ -31,7 +32,29 @@ The installed plugin resolves each alias locally. Generated config names and set
 | `draft-2026-09-04`            | `executeTool` with dictionary    | Optional object    | Unsupported          | —                          |
 | `chrome-2026-09-01`           | `executeTool` with dictionary    | Required JSON text | Unsupported          | —                          |
 
-All snapshots use Promise-based registration and an abort signal for unregistration. Both December 24 targets use the `change` event on `ToolSource`. October through December 18 targets also support `annotations.debugging`, `toolactivated` and `toolcancel`. Optional object input defaults to `{}`. Chrome profiles are backed by fixed Chromium development commits; they do not claim that every Chrome release implements those snapshots.
+All snapshots use Promise-based registration and an abort signal for unregistration. All targets from December 24 onward use the `change` event on `ToolSource`. October through December 18 targets also support `annotations.debugging`, `toolactivated` and `toolcancel`. Optional object input defaults to `{}`. Chrome profiles are backed by fixed Chromium development commits; they do not claim that every Chrome release implements those snapshots.
+
+## draft-2026-12-29
+
+The [December 29 community group draft](https://github.com/webmachinelearning/webmcp/blob/3fc5d8c627b0d97cdc3ef4bba6110aa69487b97e/index.bs) moves registration options into `ToolManagerTool` ([PR #445](https://github.com/webmachinelearning/webmcp/pull/445)). Both `latest` and `chrome-latest` now accept a single registration dictionary. To keep the previous two-argument contract, set `target: 'draft-2026-12-24'` in `createConfig()` or `settings.webmcp`.
+
+Move `signal`, `exposedToOrigins` and `composedUnderAncestorOrigins` alongside `name` and `execute`. Keep `annotations` inside `naturalLanguageProperties`.
+
+```js
+const tool = { name: 'catalog.search', execute: searchProducts }
+const options = {
+  signal: controller.signal,
+  exposedToOrigins: ['https://catalog.example'],
+}
+
+// Before (draft-2026-12-24)
+await window.toolManager.registerTool(tool, options)
+
+// After (draft-2026-12-29 and chrome-2026-12-24)
+await window.toolManager.registerTool({ ...tool, ...options })
+```
+
+A second argument is ignored, so a signal there cannot unregister the tool. Both presets report this as an error through [no-ignored-registration-options](rules/no-ignored-registration-options.md). This also changes the severity for `chrome-2026-12-24`. If you enable rules manually, add the new rule to retain this check alongside [no-unknown-api-options](rules/no-unknown-api-options.md). Configure custom registration fields with [no-unknown-tool-properties](rules/no-unknown-tool-properties.md) using `allowProperties`. Discovery and execution still take options as their second argument. All other checks follow the [December 24 draft](#draft-2026-12-24).
 
 ## draft-2026-12-24
 
@@ -62,23 +85,7 @@ Both presets now check [execute results](rules/valid-execute-result.md) on the D
 
 This profile selects WebMCPv2 at [Chromium commit ca2a707](https://github.com/chromium/chromium/commit/ca2a7079c95c81fded0ab5384ff8dc8e03cfcc89). The [ToolManager interface](https://github.com/chromium/chromium/blob/ca2a7079c95c81fded0ab5384ff8dc8e03cfcc89/third_party/blink/renderer/core/script_tools/tool_manager.idl) takes a single [ToolManagerTool dictionary](https://github.com/chromium/chromium/blob/ca2a7079c95c81fded0ab5384ff8dc8e03cfcc89/third_party/blink/renderer/core/script_tools/tool_manager_tool.idl). To keep the previous `chrome-latest` behavior with `document.modelContext`, pin `chrome-2026-12-13`.
 
-Both December 24 targets use [ToolSource](https://github.com/chromium/chromium/blob/ca2a7079c95c81fded0ab5384ff8dc8e03cfcc89/third_party/blink/renderer/core/script_tools/tool_source.idl), [Tool.execute()](https://github.com/chromium/chromium/blob/ca2a7079c95c81fded0ab5384ff8dc8e03cfcc89/third_party/blink/renderer/core/script_tools/tool.idl), nested metadata, enum annotations and the same serialization checks. They differ in where registration reads its optional fields. The following calls are alternatives for the two targets.
-
-```js
-const tool = { name: 'catalog.search', execute: searchProducts }
-const options = {
-  signal: controller.signal,
-  exposedToOrigins: ['https://catalog.example'],
-}
-
-// latest (draft-2026-12-24)
-await window.toolManager.registerTool(tool, options)
-
-// chrome-latest (chrome-2026-12-24)
-await window.toolManager.registerTool({ ...tool, ...options })
-```
-
-Move `composedUnderAncestorOrigins` to the same level as `signal` and `exposedToOrigins` when supplying it. Keep `annotations` inside `naturalLanguageProperties`. Chromium ignores a second registration argument, so a signal there cannot unregister the tool. The strict preset reports the argument through [no-unknown-api-options](rules/no-unknown-api-options.md). Discovery and execution still take options as their second argument.
+Both December 24 targets use [ToolSource](https://github.com/chromium/chromium/blob/ca2a7079c95c81fded0ab5384ff8dc8e03cfcc89/third_party/blink/renderer/core/script_tools/tool_source.idl), [Tool.execute()](https://github.com/chromium/chromium/blob/ca2a7079c95c81fded0ab5384ff8dc8e03cfcc89/third_party/blink/renderer/core/script_tools/tool.idl), nested metadata, enum annotations and the same serialization checks. Registration uses the same single dictionary as the [December 29 draft](#draft-2026-12-29).
 
 This target excludes the separately gated legacy API and experimental `resumeTool()`.
 
@@ -276,4 +283,4 @@ This profile does not select or claim support for a specific stable Chrome versi
 - [Secure Contexts: potentially trustworthy origins](https://w3c.github.io/webappsec-secure-contexts/#is-origin-trustworthy): origin trust is environment-dependent; this release checks parseability, not a simplified HTTPS allowlist.
 - [ESLint plugin documentation](https://eslint.org/docs/latest/extend/plugins): Flat Config plugin and preset contracts.
 
-September sources were checked on 2026-09-07, October sources on 2026-10-14, November sources on 2026-11-07 and 2026-11-26, and December sources on 2026-12-13, 2026-12-19, 2026-12-25 and 2026-12-29. The package never fetches them while linting.
+September sources were checked on 2026-09-07, October sources on 2026-10-14, November sources on 2026-11-07 and 2026-11-26, and December sources on 2026-12-13, 2026-12-19, 2026-12-25, 2026-12-29 and 2026-12-31. The package never fetches them while linting.

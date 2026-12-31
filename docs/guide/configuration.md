@@ -92,13 +92,15 @@ Manual configurations accept the same targets, for example `settings: { webmcp: 
 
 `strict` adds warnings for duplicate registrations and misplaced event handlers alongside its metadata, option, origin and description checks. These warnings follow the selected [API target](../targets.md). See [upgrading presets](../targets.md#upgrading-presets) to retain previous diagnostics for legacy files.
 
-On both December 24 targets, both presets check construction, frozen lists, pre-aborted discovery signals and [execute result serialization](../rules/valid-execute-result.md). Strict also warns about [immediate access](../rules/no-immediate-tool-access.md), [captured lists](../rules/no-stale-tool-list.md) and [ineffective composition options](../rules/no-ineffective-composition-options.md).
+On `latest` and `chrome-latest`, both presets report [ignored registration options](../rules/no-ignored-registration-options.md) as an error. Pass registration options directly on the tool definition.
+
+On all `ToolSource` targets, both presets check construction, frozen lists, pre-aborted discovery signals and [execute result serialization](../rules/valid-execute-result.md). Strict also warns about [immediate access](../rules/no-immediate-tool-access.md), [captured lists](../rules/no-stale-tool-list.md) and [ineffective composition options](../rules/no-ineffective-composition-options.md).
 
 Both presets check [pre-aborted execution signals](../rules/no-preaborted-execution-signal.md). Strict also warns about [misplaced execution options](../rules/no-misplaced-execution-options.md), [misused readiness calls](../rules/no-misused-wait-for-tools-until.md) and [duplicate origins](../rules/no-duplicate-origins.md).
 
 Requiring registration, discovery and execution signals, naming conventions, titles, length budgets and explicit hint values remains opt-in.
 
-See the [complete rule table](../rules/index.md) for all 46 rules, defaults, examples and options. No rule automatically changes names, descriptions, callbacks, origins or registration lifetimes.
+See the [complete rule table](../rules/index.md) for all 47 rules, defaults, examples and options. No rule automatically changes names, descriptions, callbacks, origins or registration lifetimes.
 
 ```js
 import webmcp from 'eslint-plugin-webmcp'

@@ -1,6 +1,6 @@
 # Rules
 
-46 implemented rules. `strict` includes all recommended rules. A dash means disabled by that preset.
+47 implemented rules. `strict` includes all recommended rules. A dash means disabled by that preset.
 
 | Rule                                                                            | Recommended | Strict | Purpose                                                                     |
 | ------------------------------------------------------------------------------- | ----------- | ------ | --------------------------------------------------------------------------- |
@@ -17,6 +17,7 @@
 | [no-unknown-tool-properties](./no-unknown-tool-properties.md)                   | —           | warn   | Catch unrecognized tool definition properties.                              |
 | [valid-annotations](./valid-annotations.md)                                     | —           | warn   | Use supported annotation names and values.                                  |
 | [require-api-arguments](./require-api-arguments.md)                             | error       | error  | Require mandatory WebMCP call arguments.                                    |
+| [no-ignored-registration-options](./no-ignored-registration-options.md)         | error       | error  | Report ignored registration options passed as a second argument.            |
 | [no-unknown-api-options](./no-unknown-api-options.md)                           | —           | warn   | Catch unrecognized or misplaced API options.                                |
 | [valid-abort-signal](./valid-abort-signal.md)                                   | error       | error  | Reject values that are definitely not AbortSignals.                         |
 | [valid-origin-list](./valid-origin-list.md)                                     | error       | error  | Validate known origin lists and absolute URL strings.                       |

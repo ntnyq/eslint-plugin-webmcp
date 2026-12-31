@@ -39,28 +39,24 @@ tester.run('no-unknown-api-options', rules['no-unknown-api-options'], {
   ],
 })
 
-createRuleTester('chrome-2026-12-24').run(
+createRuleTester('latest').run(
   'no-unknown-api-options',
   rules['no-unknown-api-options'],
   {
     valid: [
       'toolManager.registerTool({ name, execute, signal, exposedToOrigins: [], composedUnderAncestorOrigins: [] })',
-      'toolManager.registerTool(...args, options)',
-      'toolManager.registerTool(tool, ...args)',
-      'function register(toolManager) { toolManager.registerTool(tool, options) }',
+      'toolManager.registerTool(tool, {signal, exposedToOrigins: []})',
+      'toolManager.registerTool({name, execute, custom: true}, options)',
       {
         code: 'toolManager.registerTool(tool, {signal})',
-        settings: { webmcp: { target: 'latest' } },
+        settings: { webmcp: { target: 'draft-2026-12-24' } },
       },
     ],
     invalid: [
       {
-        code: 'toolManager.registerTool(tool, {signal, exposedToOrigins: []})',
-        errors: [{ messageId: 'ignoredOptions' }],
-      },
-      {
-        code: 'const manager = window.toolManager; manager.registerTool(tool, options)',
-        errors: [{ messageId: 'ignoredOptions' }],
+        code: 'toolManager.registerTool(tool, {signall: signal})',
+        settings: { webmcp: { target: 'draft-2026-12-24' } },
+        errors: [{ messageId: 'unknown' }],
       },
       {
         code: 'new ToolSource(window, {exposedToOrigins: []})',

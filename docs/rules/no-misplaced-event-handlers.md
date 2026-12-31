@@ -8,7 +8,7 @@ Assign WebMCP event handlers to the receiver that declares them.
 
 <RuleMeta />
 
-The rule checks writes to known handler properties on `document.modelContext`, supported `window.toolManager` receivers and the globals `window`, `globalThis` and `document`. On both December 24 targets, use `onchange` on a `ToolSource` instance. The rule reports removed handlers from the following earlier targets.
+The rule checks writes to known handler properties on `document.modelContext`, supported `window.toolManager` receivers and the globals `window`, `globalThis` and `document`. On all `ToolSource` targets, use `onchange` on a `ToolSource` instance. The rule reports removed handlers from the following earlier targets.
 
 | Handler                           | September targets       | October through December 13 | December 18 draft       |
 | --------------------------------- | ----------------------- | --------------------------- | ----------------------- |

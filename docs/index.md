@@ -13,7 +13,7 @@ hero:
       text: Get started
       link: /guide/
     - theme: alt
-      text: Browse 46 rules
+      text: Browse 47 rules
       link: /rules/
 
 features:

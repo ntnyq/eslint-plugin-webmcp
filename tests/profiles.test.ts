@@ -169,14 +169,14 @@ describe('profile integration', () => {
     },
   )
 
-  it('uses the December 24 draft for both presets and manual configurations', () => {
+  it('uses the December 29 draft for both presets and manual configurations', () => {
     for (const config of [
       plugin.configs.recommended,
       plugin.configs.strict,
       createConfig(),
     ]) {
       expect(config.settings?.['webmcp']).toStrictEqual({
-        target: 'draft-2026-12-24',
+        target: 'draft-2026-12-29',
       })
     }
 

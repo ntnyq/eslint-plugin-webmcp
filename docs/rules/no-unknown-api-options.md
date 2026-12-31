@@ -8,16 +8,16 @@ Catch unrecognized or misplaced API options.
 
 <RuleMeta />
 
-On `latest`, the rule checks registration options (`exposedToOrigins`, `composedUnderAncestorOrigins`, `signal`), `ToolSource` options (`fromOrigins`, `signal`) and execution options (`signal`). Earlier targets use `exposedTo` and `signal` for registration and `fromOrigins` for discovery through `getTools()`. allowOptions permits custom fields. Unknown fields may be ignored by the browser.
+On `latest` and `chrome-latest`, [no-ignored-registration-options](no-ignored-registration-options.md) reports a second argument to `registerTool()`. [no-unknown-tool-properties](no-unknown-tool-properties.md) checks the tool definition, including `signal`, `exposedToOrigins` and `composedUnderAncestorOrigins`. Use its `allowProperties` option for custom registration fields.
 
-On `chrome-2026-12-24`, the rule reports a second positional argument to `registerTool` once and skips uncertain argument spreads. [no-unknown-tool-properties](no-unknown-tool-properties.md) checks all inline fields. Use its `allowProperties` option for custom registration fields. Discovery and execution keep the same options as `latest`.
+The rule checks `ToolSource` options (`fromOrigins`, `signal`) and execution options (`signal`). On `draft-2026-12-24`, it also checks the three registration fields in the second argument. Earlier targets use `exposedTo` and `signal` for registration and `fromOrigins` for discovery through `getTools()`. Use `allowOptions` for custom option keys.
 
 ::: incorrect
 
 ## Incorrect
 
 ```js
-window.toolManager.registerTool(tool, { abortSignal: controller.signal })
+new ToolSource(window, { exposedToOrigins: ['https://catalog.example'] })
 ```
 
 :::
@@ -27,12 +27,10 @@ window.toolManager.registerTool(tool, { abortSignal: controller.signal })
 ## Correct
 
 ```js
-window.toolManager.registerTool(tool, { signal: controller.signal })
+new ToolSource(window, { fromOrigins: ['https://catalog.example'] })
 ```
 
 :::
-
-Examples focus on this rule; other enabled rules can require additional tool fields.
 
 ## Configuration
 

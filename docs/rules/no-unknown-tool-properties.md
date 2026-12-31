@@ -12,7 +12,7 @@ For `draft-2026-12-18` and `draft-2026-12-24`, only `name`, `execute` and `natur
 
 Earlier targets use flat fields. September and October targets also report `outputSchema` as unknown.
 
-[Chrome WebMCPv2](../targets.md#chrome-2026-12-24) also accepts `signal`, `exposedToOrigins` and `composedUnderAncestorOrigins` at the top level. The rule checks these fields alongside the tool definition.
+The [December 29 draft](../targets.md#draft-2026-12-29) and [Chrome WebMCPv2](../targets.md#chrome-2026-12-24) also accept `signal`, `exposedToOrigins` and `composedUnderAncestorOrigins` at the top level. The rule checks these fields alongside the tool definition.
 
 ::: incorrect
 

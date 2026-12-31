@@ -10,14 +10,14 @@ Avoid registering with an already-aborted signal.
 
 Recognizes direct AbortSignal.abort() and safe local const aliases of its result. The global identifier must be unshadowed. This release does not trace prior controller.abort() calls, branches or asynchronous cancellation. Execution signals are outside this registration rule.
 
-On `chrome-latest`, the rule reads `signal` directly from the tool definition. The examples below use the draft target.
+On `latest` and `chrome-latest`, the rule reads `signal` directly from the tool definition.
 
 ::: incorrect
 
 ## Incorrect
 
 ```js
-window.toolManager.registerTool(tool, { signal: AbortSignal.abort() })
+window.toolManager.registerTool({ name, execute, signal: AbortSignal.abort() })
 ```
 
 :::
@@ -27,7 +27,7 @@ window.toolManager.registerTool(tool, { signal: AbortSignal.abort() })
 ## Correct
 
 ```js
-window.toolManager.registerTool(tool, { signal: controller.signal })
+window.toolManager.registerTool({ name, execute, signal: controller.signal })
 ```
 
 :::

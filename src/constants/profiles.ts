@@ -5,7 +5,7 @@ import { REGISTRATION_ORIGINS } from './api'
  * Snapshots selected by the aliases in this release.
  */
 export const TARGET_ALIASES = {
-  latest: 'draft-2026-12-24',
+  latest: 'draft-2026-12-29',
   'chrome-latest': 'chrome-2026-12-24',
 } as const satisfies Record<
   Exclude<WebMcpTarget, WebMcpSnapshot>,
@@ -115,7 +115,7 @@ export const ANNOTATION_VALUES = {
 } as const
 
 /**
- * Shared discovery, execution and annotation behavior of the December 24 snapshots.
+ * Shared discovery, execution and annotation behavior for ToolSource targets.
  */
 const TOOL_SOURCE_PROFILE = {
   ...TOOL_MANAGER_PROFILE,
@@ -125,6 +125,22 @@ const TOOL_SOURCE_PROFILE = {
   supportsStructuredClone: true,
   annotations: Object.keys(ANNOTATION_VALUES),
   annotationValues: ANNOTATION_VALUES,
+} satisfies WebMcpProfile
+
+/**
+ * ToolSource targets that read registration options from ToolManagerTool.
+ */
+const INLINE_REGISTRATION_PROFILE = {
+  ...TOOL_SOURCE_PROFILE,
+  toolManager: {
+    ...TOOL_SOURCE_PROFILE.toolManager,
+    inlineRegistrationOptions: true,
+  },
+  toolProperties: [
+    ...TOOL_SOURCE_PROFILE.toolProperties,
+    ...REGISTRATION_ORIGINS,
+    'signal',
+  ],
 } satisfies WebMcpProfile
 
 /**
@@ -173,18 +189,8 @@ export const PROFILES: Readonly<Record<WebMcpSnapshot, WebMcpProfile>> = {
   'chrome-2026-12-13': JSON_OBJECT_PROFILE,
   'draft-2026-12-18': TOOL_MANAGER_PROFILE,
   'draft-2026-12-24': TOOL_SOURCE_PROFILE,
-  'chrome-2026-12-24': {
-    ...TOOL_SOURCE_PROFILE,
-    toolManager: {
-      ...TOOL_SOURCE_PROFILE.toolManager,
-      inlineRegistrationOptions: true,
-    },
-    toolProperties: [
-      ...TOOL_SOURCE_PROFILE.toolProperties,
-      ...REGISTRATION_ORIGINS,
-      'signal',
-    ],
-  },
+  'chrome-2026-12-24': INLINE_REGISTRATION_PROFILE,
+  'draft-2026-12-29': INLINE_REGISTRATION_PROFILE,
 }
 
 /**

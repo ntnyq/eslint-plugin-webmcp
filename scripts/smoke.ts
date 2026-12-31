@@ -5,7 +5,7 @@ import plugin, { createConfig } from 'eslint-plugin-webmcp'
 import type { WebMcpTarget } from 'eslint-plugin-webmcp'
 
 assert.deepEqual(
-  createConfig({ target: 'latest' }).settings,
+  createConfig({ target: 'draft-2026-12-29' }).settings,
   plugin.configs.recommended.settings,
 )
 assert.deepEqual(
@@ -56,18 +56,33 @@ assert.deepEqual(
   execution.messages.map(message => message.ruleId),
   ['webmcp/no-incompatible-execute-arguments', 'webmcp/valid-abort-signal'],
 )
-const chrome = new ESLint({
-  overrideConfigFile: true,
-  overrideConfig: [createConfig({ target: 'chrome-latest', preset: 'strict' })],
-})
-const [registration] = await chrome.lintText(
-  'toolManager.registerTool({name: "search", execute, signal: false}, {signal})',
-  { filePath: 'example.js' },
-)
+await Promise.all(
+  (['latest', 'chrome-latest', 'draft-2026-12-24'] as const).map(
+    async target => {
+      const instance = new ESLint({
+        overrideConfigFile: true,
+        overrideConfig: [createConfig({ target, preset: 'strict' })],
+      })
+      const [registration] = await instance.lintText(
+        'toolManager.registerTool({name: "search", execute, signal: false}, {signal})',
+        { filePath: 'example.js' },
+      )
 
-assert.deepEqual(
-  registration?.messages.map(message => message.messageId),
-  ['invalid', 'ignoredOptions'],
+      assert.deepEqual(
+        registration?.messages.map(message => [
+          message.ruleId,
+          message.messageId,
+        ]),
+        target === 'draft-2026-12-24'
+          ? [['webmcp/no-unknown-tool-properties', 'unknown']]
+          : [
+              ['webmcp/valid-abort-signal', 'invalid'],
+              ['webmcp/no-ignored-registration-options', 'ignoredOptions'],
+            ],
+        target,
+      )
+    },
+  ),
 )
 const historical = new ESLint({
   overrideConfigFile: true,
@@ -214,7 +229,7 @@ assert.deepEqual(
     ['webmcp/no-mutating-discovered-tool', 2],
   ],
 )
-assert.equal(Object.keys(plugin.rules).length, 46)
+assert.equal(Object.keys(plugin.rules).length, 47)
 console.log(
-  'Built package: 46 rules, JS/TS Flat Config and all thirteen targets verified.',
+  'Built package: 47 rules, JS/TS Flat Config and all fourteen targets verified.',
 )

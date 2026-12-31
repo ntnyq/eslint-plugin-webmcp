@@ -77,6 +77,12 @@ try {
     [],
   )
   lint(
+    'configs.recommended',
+    'toolManager.registerTool({name: "search", execute}, {signal})',
+    'registration.js',
+    ['error webmcp(no-ignored-registration-options)'],
+  )
+  lint(
     'configs.strict',
     'const [tool] = new ToolSource(window).tools; tool.execute("{}", {signal: false} as const)',
     'invalid.ts',
@@ -91,8 +97,8 @@ try {
     'toolManager.registerTool({name: "search", execute, exposedToOrigins: ["*"]}, {signal})',
     'chrome.js',
     [
+      'error webmcp(no-ignored-registration-options)',
       'error webmcp(valid-origin-list)',
-      'warning webmcp(no-unknown-api-options)',
     ],
   )
   lint(

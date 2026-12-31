@@ -8,7 +8,7 @@ Require explicit evaluation of configured tool hints.
 
 <RuleMeta />
 
-The default policy requires all three enum hints on both December 24 targets and `readOnlyHint` and `consequentialHint` on historical targets. The `fields` option accepts all [supported hints](valid-annotations.md), including `debugging`. Unsupported fields, unresolved spreads and dynamic values are skipped. Missing and undefined values are reported.
+The default policy requires all three enum hints on all `ToolSource` targets and `readOnlyHint` and `consequentialHint` on historical targets. The `fields` option accepts all [supported hints](valid-annotations.md), including `debugging`. Unsupported fields, unresolved spreads and dynamic values are skipped. Missing and undefined values are reported.
 
 Set `allowUnknown: false` to require a concrete value for each selected enum hint. The default is `true`. This option leaves historical boolean hints unchanged and skips dynamic expressions.
 
