@@ -1,5 +1,12 @@
-import type { ESTree, SourceCode, Definition, Variable } from '@oxlint/plugins'
-import { findVariable, unwrapExpression } from 'oxlint-plugin-kit'
+import type { ESTree, SourceCode, Variable } from '@oxlint/plugins'
+import {
+  findVariable,
+  getExecutionOwner,
+  getStaticPropertyName,
+  isConstDefinition,
+  isWriteTarget,
+  unwrapExpression,
+} from 'oxlint-plugin-kit'
 import type { NodeOfType } from 'oxlint-plugin-kit'
 import { ANALYSIS_MAX_DEPTH } from '../../constants'
 
@@ -10,11 +17,7 @@ import { ANALYSIS_MAX_DEPTH } from '../../constants'
  * @returns The innermost expression, or the original node if already unwrapped.
  */
 export function unwrap(node: ESTree.Node): ESTree.Node {
-  const expression = unwrapExpression(node)
-
-  return expression.type === 'ChainExpression'
-    ? unwrap(expression.expression)
-    : expression
+  return unwrapExpression(node, { unwrapChain: true })
 }
 
 /**
@@ -26,29 +29,8 @@ export function unwrap(node: ESTree.Node): ESTree.Node {
 export function getKey(
   node: ESTree.MemberExpression | NodeOfType<'Property'>,
 ): string | undefined {
-  const key = node.type === 'MemberExpression' ? node.property : node.key
-
-  if (!node.computed && key.type === 'Identifier') {
-    return key.name
-  }
-
-  const unwrapped = unwrap(key)
-
-  if (
-    unwrapped.type === 'Literal' &&
-    (typeof unwrapped.value === 'string' || typeof unwrapped.value === 'number')
-  ) {
-    return String(unwrapped.value)
-  }
-
-  if (
-    unwrapped.type === 'TemplateLiteral' &&
-    unwrapped.expressions.length === 0
-  ) {
-    return unwrapped.quasis[0]?.value.cooked ?? undefined
-  }
-
-  return undefined
+  // Evaluate syntax only. Binding resolution follows the plugin's alias policy.
+  return getStaticPropertyName(node)
 }
 
 /**
@@ -65,25 +47,7 @@ export function getVariable(
   return findVariable(source.getScope(node), node.name)
 }
 
-/**
- * Narrow the scope manager's generic definition to a const declarator.
- *
- * @param definition Binding definition at the reference site.
- * @returns Whether the binding belongs to a const declaration.
- */
-export function isConstDefinition(
-  definition: Definition | undefined,
-): definition is Definition & {
-  node: ESTree.VariableDeclarator
-  parent: ESTree.VariableDeclaration
-} {
-  return (
-    definition?.type === 'Variable' &&
-    definition.node.type === 'VariableDeclarator' &&
-    definition.parent?.type === 'VariableDeclaration' &&
-    definition.parent.kind === 'const'
-  )
-}
+export { isConstDefinition, isWriteTarget }
 
 /**
  * Check whether an expression references the named unshadowed global.
@@ -132,91 +96,6 @@ export function isGlobal(
   }
 
   return true
-}
-
-/**
- * Find the program or function that owns a node’s execution.
- *
- * @param node AST node whose execution context is needed.
- * @returns The nearest enclosing execution owner or the root reached by
- *   traversal.
- */
-function getExecutionOwner(node: ESTree.Node): ESTree.Node {
-  let current = node
-
-  while (current.parent) {
-    current = current.parent
-
-    if (
-      current.type === 'Program' ||
-      current.type === 'FunctionDeclaration' ||
-      current.type === 'FunctionExpression' ||
-      current.type === 'ArrowFunctionExpression'
-    ) {
-      return current
-    }
-  }
-
-  return current
-}
-
-/**
- * Detect mutation of a member through assignment, update or deletion.
- *
- * @param node Member expression whose use is being checked.
- * @returns Whether the member is written to or deleted.
- */
-export function isWriteTarget(node: ESTree.MemberExpression): boolean {
-  let current: ESTree.Node = node
-
-  while (current.parent) {
-    const { parent }: ESTree.Node = current
-
-    switch (parent.type) {
-      case 'AssignmentExpression':
-      case 'ForInStatement':
-      case 'ForOfStatement': {
-        return parent.left === current
-      }
-      case 'UpdateExpression': {
-        return parent.argument === current
-      }
-      case 'UnaryExpression': {
-        return parent.operator === 'delete' && parent.argument === current
-      }
-      case 'Property': {
-        if (
-          parent.value !== current ||
-          parent.parent.type !== 'ObjectPattern'
-        ) {
-          return false
-        }
-
-        break
-      }
-      case 'AssignmentPattern': {
-        if (parent.left !== current) {
-          return false
-        }
-
-        break
-      }
-      case 'RestElement':
-      case 'ArrayPattern':
-      case 'ObjectPattern': {
-        break
-      }
-      default: {
-        if (unwrap(parent) !== node) {
-          return false
-        }
-      }
-    }
-
-    current = parent
-  }
-
-  return false
 }
 
 /**

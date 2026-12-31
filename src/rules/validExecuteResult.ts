@@ -1,4 +1,5 @@
 import type { ESTree, SourceCode } from '@oxlint/plugins'
+import { getFunctionReturnExpression } from 'oxlint-plugin-kit'
 import { ANALYSIS_MAX_DEPTH, ANALYSIS_MAX_NODES, PROFILES } from '../constants'
 import type { AnalysisBudget } from '../types'
 import {
@@ -114,23 +115,23 @@ function failsSerialization(
  * return. Other statements could remove the cycle or replace the result.
  *
  * @param body Callback block with a final return.
- * @param result Expression returned by the callback.
- * @returns Whether the returned object has a direct, enumerable self-reference.
+ * @returns The returned expression when the object directly references itself.
  */
-function returnsSelfReference(
+function getSelfReferenceResult(
   body: ESTree.BlockStatement,
-  result: ESTree.Node,
-): boolean {
-  const [declaration, write] = body.body
+): ESTree.Expression | undefined {
+  const [declaration, write, last] = body.body
 
   if (
     body.body.length !== 3 ||
+    last?.type !== 'ReturnStatement' ||
+    !last.argument ||
     declaration?.type !== 'VariableDeclaration' ||
     declaration.kind !== 'const' ||
     declaration.declarations.length !== 1 ||
     write?.type !== 'ExpressionStatement'
   ) {
-    return false
+    return undefined
   }
 
   const [local] = declaration.declarations
@@ -144,21 +145,21 @@ function returnsSelfReference(
     assignment.operator !== '=' ||
     assignment.left.type !== 'MemberExpression'
   ) {
-    return false
+    return undefined
   }
 
   const key = getKey(assignment.left)
   const { name } = local.id
 
-  return (
-    key !== undefined &&
+  return key !== undefined &&
     key !== '__proto__' &&
-    [assignment.left.object, assignment.right, result].every(node => {
+    [assignment.left.object, assignment.right, last.argument].every(node => {
       const value = unwrap(node)
 
       return value.type === 'Identifier' && value.name === name
     })
-  )
+    ? last.argument
+    : undefined
 }
 
 /**
@@ -211,38 +212,18 @@ export const validExecuteResult = createApiRule({
       return
     }
 
-    const { body } = fn
-    const last = body.type === 'BlockStatement' ? body.body.at(-1) : undefined
-    const result =
-      body.type !== 'BlockStatement'
-        ? body
-        : last?.type === 'ReturnStatement'
-          ? last.argument
-          : undefined
+    const cycle =
+      fn.body.type === 'BlockStatement' && call.metadata
+        ? getSelfReferenceResult(fn.body)
+        : undefined
+    const result = cycle ?? getFunctionReturnExpression(fn)
 
     if (!result) {
       return
     }
 
-    const cycle =
-      body.type === 'BlockStatement' && returnsSelfReference(body, result)
-
     if (
-      body.type === 'BlockStatement' &&
-      !cycle &&
-      !body.body
-        .slice(0, -1)
-        .every(
-          statement =>
-            statement.type === 'VariableDeclaration' &&
-            statement.kind === 'const',
-        )
-    ) {
-      return
-    }
-
-    if (
-      (cycle && call.metadata) ||
+      cycle ||
       failsSerialization(source, result, !!call.metadata, {
         remaining: ANALYSIS_MAX_NODES,
       })

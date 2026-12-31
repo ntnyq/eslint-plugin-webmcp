@@ -6,6 +6,10 @@ createRuleTester('latest').run(
   rules['valid-execute-result'],
   {
     valid: [
+      'toolManager.registerTool({execute(){log();return Symbol()}})',
+      'toolManager.registerTool({execute(){let value=Symbol();return value}})',
+      'toolManager.registerTool({execute(){ "use strict"; return }})',
+      'toolManager.registerTool({naturalLanguageProperties:{},execute:()=>({then:maybeThen,total:1n})})',
       'toolManager.registerTool({execute:()=>-1n})',
       'toolManager.registerTool({execute(){const obj={};obj.self=obj;return obj}})',
       'toolManager.registerTool({naturalLanguageProperties:{},execute(){const obj={};obj.self=obj;delete obj.self;return obj}})',
@@ -29,6 +33,14 @@ createRuleTester('latest').run(
       },
     ],
     invalid: [
+      {
+        code: 'toolManager.registerTool({execute(){ "use strict"; const result=Symbol(); return result }})',
+        errors: [{ messageId: 'clone' }],
+      },
+      {
+        code: 'toolManager.registerTool({naturalLanguageProperties:{},execute:()=>({then:!flag,toJSON:`id-${id}`,total:1n})})',
+        errors: [{ messageId: 'json' }],
+      },
       {
         code: 'toolManager.registerTool({naturalLanguageProperties:{},execute:()=>({total:-1n})})',
         errors: [{ messageId: 'json' }],

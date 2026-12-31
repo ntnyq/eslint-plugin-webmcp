@@ -102,6 +102,12 @@ tester.run(
     invalid: [
       {
         code: registerToolWithInputSchema(
+          '{toJSON: typeof serialize, properties: {query: {}}}',
+        ),
+        errors: [{ messageId: 'missing', data: { name: 'query' } }],
+      },
+      {
+        code: registerToolWithInputSchema(
           '{properties: {query: {toJSON: serialize}, other: {}}}',
         ),
         errors: [{ messageId: 'missing', data: { name: 'other' } }],

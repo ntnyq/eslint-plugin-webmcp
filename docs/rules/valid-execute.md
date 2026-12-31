@@ -8,7 +8,9 @@ Reject definitely non-callable execute values.
 
 <RuleMeta />
 
-Only provably non-callable values are rejected. Synchronous functions, async functions and dynamic callbacks are accepted. Explicit undefined is owned by require-tool-properties.
+Only provably non-callable values are rejected. Synchronous functions, async functions and dynamic callbacks are accepted. [require-tool-properties](./require-tool-properties.md) handles explicit `undefined`.
+
+An interpolated template produces a string even when its substitutions are unknown. Likewise, `typeof callback` produces a string and `!enabled` produces a boolean. The rule rejects these values without evaluating the callback.
 
 ::: incorrect
 
@@ -16,6 +18,7 @@ Only provably non-callable values are rejected. Synchronous functions, async fun
 
 ```js
 window.toolManager.registerTool({ execute: false })
+window.toolManager['register' + 'Tool']({ ['exe' + 'cute']: `run-${id}` })
 ```
 
 :::

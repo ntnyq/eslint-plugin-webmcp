@@ -1,4 +1,5 @@
 import type { ESTree, SourceCode } from '@oxlint/plugins'
+import { isDefinitelyNonCallable as isNonCallable } from 'oxlint-plugin-kit'
 import type { NodeOfType } from 'oxlint-plugin-kit'
 import {
   ANALYSIS_MAX_DEPTH,
@@ -274,11 +275,29 @@ export function isDefinitelyNonCallable(
 ): boolean {
   const expression = resolveExpression(source, node)
 
-  return (
-    readValue(source, expression).kind === 'known' ||
-    expression.type === 'ObjectExpression' ||
-    expression.type === 'ArrayExpression' ||
-    expression.type === 'ClassExpression' ||
-    expression.type === 'Literal'
-  )
+  switch (expression.type) {
+    case 'Identifier': {
+      return isGlobal(source, expression, 'undefined')
+    }
+    case 'ClassExpression': {
+      // Espree omits the decorators array on undecorated classes.
+      return !expression.decorators?.length
+    }
+    case 'UnaryExpression': {
+      // Preserve the distinction between known undefined and unknown values.
+      return expression.operator === 'void'
+        ? readValue(source, expression).kind === 'known'
+        : isNonCallable(expression)
+    }
+    case 'ArrayExpression':
+    case 'ObjectExpression':
+    case 'Literal':
+    case 'BinaryExpression':
+    case 'TemplateLiteral': {
+      return isNonCallable(expression)
+    }
+    default: {
+      return false
+    }
+  }
 }
